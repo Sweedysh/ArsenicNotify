@@ -1,0 +1,181 @@
+package com.arsenic.notify.ui
+
+import android.app.Application
+import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.arsenic.notify.core.AppProfile
+import com.arsenic.notify.core.IconSource
+import com.arsenic.notify.data.InstalledApp
+import com.arsenic.notify.data.InstalledApps
+import com.arsenic.notify.diagnostics.DeviceInfo
+import com.arsenic.notify.graph
+import com.arsenic.notify.notify.ChannelManager
+import com.arsenic.notify.notify.LabVariant
+import com.arsenic.notify.notify.ServiceState
+import com.arsenic.notify.util.Perms
+import com.arsenic.notify.util.SystemIntents
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Point d'entrée unique de l'interface vers les composants d'Arsenic. */
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val ctx = app
+    private val g = app.graph
+
+    data class Permissions(
+        val listenerAccess: Boolean = false,
+        val postGranted: Boolean = false,
+        val notificationsEnabled: Boolean = false,
+    )
+
+    val profiles = g.profiles.profiles
+    val connected = ServiceState.connected
+    val events = g.diagnostics.events
+    val counters = g.diagnostics.counters
+    val liveMetas = g.live.metas
+
+    private val _permissions = MutableStateFlow(Permissions())
+    val permissions: StateFlow<Permissions> = _permissions.asStateFlow()
+
+    private val _apps = MutableStateFlow<List<InstalledApp>?>(null)
+    val apps: StateFlow<List<InstalledApp>?> = _apps.asStateFlow()
+
+    /** Incrémenté à chaque import/réinitialisation pour rafraîchir les aperçus. */
+    private val _iconVersion = MutableStateFlow(0)
+    val iconVersion: StateFlow<Int> = _iconVersion.asStateFlow()
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    init {
+        refreshPermissions()
+        loadApps()
+    }
+
+    fun refreshPermissions() {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        _permissions.value = Permissions(
+            listenerAccess = SystemIntents.hasListenerAccess(ctx),
+            postGranted = Perms.postGranted(ctx),
+            notificationsEnabled = nm.areNotificationsEnabled(),
+        )
+    }
+
+    fun loadApps() {
+        viewModelScope.launch(Dispatchers.IO) { _apps.value = InstalledApps.load(ctx) }
+    }
+
+    fun label(pkg: String): String = g.mirror.label(pkg)
+
+    fun isInstalled(pkg: String): Boolean = InstalledApps.isInstalled(ctx, pkg)
+
+    fun profileFor(pkg: String): AppProfile = g.profiles.profileFor(pkg)
+
+    fun update(pkg: String, transform: (AppProfile) -> AppProfile) {
+        viewModelScope.launch { g.profiles.update(pkg, transform) }
+    }
+
+    fun reset(pkg: String) {
+        viewModelScope.launch {
+            g.profiles.reset(pkg)
+            g.iconStore.delete(pkg)
+            g.icons.invalidate()
+            _iconVersion.value++
+        }
+    }
+
+    fun hasImport(pkg: String): Boolean = g.iconStore.has(pkg)
+
+    fun importIcon(pkg: String, uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            g.iconStore.import(pkg, uri)
+                .onSuccess {
+                    g.icons.invalidate()
+                    g.profiles.update(pkg) { it.copy(iconSource = IconSource.IMPORTED) }
+                    _iconVersion.value++
+                    _message.value = "Icône importée et convertie en monochrome."
+                }
+                .onFailure { _message.value = "Import impossible : ${it.message ?: it.javaClass.simpleName}" }
+        }
+    }
+
+    fun consumeMessage() {
+        _message.value = null
+    }
+
+    // ---------------------------------------------------------------- icônes (calculs hors fil UI)
+
+    suspend fun mask(profile: AppProfile): Bitmap = withContext(Dispatchers.Default) { g.icons.mask(profile) }
+
+    suspend fun appIcon(pkg: String, sizePx: Int): Bitmap? = withContext(Dispatchers.Default) { g.icons.appIconBitmap(pkg, sizePx) }
+
+    suspend fun ownLauncherIcon(sizePx: Int): Bitmap? = appIcon(ctx.packageName, sizePx)
+
+    suspend fun hasOfficialMonochrome(pkg: String): Boolean = withContext(Dispatchers.Default) { g.icons.hasOfficialMonochrome(pkg) }
+
+    /** Petite icône d'origine d'une notification encore en mémoire (comparaison Labo). */
+    suspend fun originalSmallIcon(keyHash: String, sizePx: Int): Bitmap? = withContext(Dispatchers.Default) {
+        val entry = g.live.findByKeyHash(keyHash) ?: return@withContext null
+        runCatching {
+            entry.sbn.notification.smallIcon?.loadDrawable(ctx)?.let { g.icons.drawableToBitmap(it, sizePx) }
+        }.getOrNull()
+    }
+
+    // ---------------------------------------------------------------- labo
+
+    fun postLab(variant: LabVariant, pkg: String, delayMs: Long) {
+        g.lab.post(variant, g.profiles.profileFor(pkg), delayMs)
+        _message.value = if (delayMs > 0) "Test ${variant.code} dans ${delayMs / 1000} s — verrouillez l’écran." else "Test ${variant.code} publié."
+    }
+
+    fun mirrorKeyHash(keyHash: String, delayMs: Long) {
+        val ok = g.lab.mirrorKeyHash(keyHash, delayMs)
+        _message.value = when {
+            !ok -> "Cette notification n’est plus disponible."
+            delayMs > 0 -> "Copie dans ${delayMs / 1000} s — verrouillez l’écran."
+            else -> "Copie publiée. L’original est conservé."
+        }
+    }
+
+    fun cancelLab() {
+        g.lab.cancelAll()
+        _message.value = "Notifications de test et copies retirées. Les originaux sont intacts."
+    }
+
+    fun activeMirrorCount(): Int = g.mirror.registry.size()
+
+    // ---------------------------------------------------------------- paramètres système
+
+    fun openListenerSettings() = SystemIntents.openListenerSettings(ctx)
+    fun openAppDetails() = SystemIntents.openAppDetails(ctx)
+    fun openSourceNotificationSettings(pkg: String) = SystemIntents.openAppNotificationSettings(ctx, pkg)
+    fun openMirrorChannelSettings(pkg: String) {
+        g.channels.ensureMirrorChannel(pkg, label(pkg))
+        SystemIntents.openChannelSettings(ctx, ChannelManager.mirrorChannelId(pkg))
+    }
+
+    // ---------------------------------------------------------------- diagnostic
+
+    fun deviceRows() = DeviceInfo.device()
+    fun statusRows() = DeviceInfo.status(ctx)
+    fun channelRows() = DeviceInfo.channels(ctx)
+
+    fun copyReport() {
+        val text = DeviceInfo.report(ctx, events.value)
+        ctx.getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText("Diagnostic Arsenic Notify", text))
+        _message.value = "Rapport copié (aucun contenu de message)."
+    }
+
+    fun clearLog() = g.diagnostics.clear()
+}

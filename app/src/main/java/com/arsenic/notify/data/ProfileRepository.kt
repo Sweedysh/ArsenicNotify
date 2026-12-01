@@ -1,0 +1,71 @@
+package com.arsenic.notify.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.arsenic.notify.core.AppProfile
+import com.arsenic.notify.core.ProfileCodec
+import com.arsenic.notify.core.TargetApps
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+
+private val Context.arsenicStore: DataStore<Preferences> by preferencesDataStore(name = "arsenic_prefs")
+
+/**
+ * Préférences locales (DataStore). On n'y enregistre que des choix d'apparence par application,
+ * jamais le contenu d'une notification.
+ */
+class ProfileRepository(context: Context, scope: CoroutineScope) {
+
+    private val store = context.applicationContext.arsenicStore
+    private val loaded = CompletableDeferred<Unit>()
+
+    val profiles: StateFlow<Map<String, AppProfile>> = store.data
+        .catch { emit(emptyPreferences()) }
+        .map { prefs ->
+            prefs.asMap().mapNotNull { (k, v) ->
+                if (k.name.startsWith(PREFIX) && v is String) {
+                    val pkg = k.name.removePrefix(PREFIX)
+                    pkg to ProfileCodec.decode(pkg, v)
+                } else {
+                    null
+                }
+            }.toMap()
+        }
+        .onEach { loaded.complete(Unit) }
+        .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    /** Attend la première lecture du disque (utile au démarrage à froid du service). */
+    suspend fun awaitLoaded() = loaded.await()
+
+    fun profileFor(pkg: String): AppProfile = profiles.value[pkg] ?: AppProfile.defaultFor(pkg)
+
+    /** Une app est observée si elle est prioritaire ou si sa personnalisation est activée. */
+    fun isObserved(pkg: String): Boolean = TargetApps.isPriority(pkg) || profiles.value[pkg]?.enabled == true
+
+    suspend fun update(pkg: String, transform: (AppProfile) -> AppProfile) {
+        store.edit { prefs ->
+            val key = stringPreferencesKey(PREFIX + pkg)
+            val current = prefs[key]?.let { ProfileCodec.decode(pkg, it) } ?: AppProfile.defaultFor(pkg)
+            prefs[key] = ProfileCodec.encode(transform(current))
+        }
+    }
+
+    suspend fun reset(pkg: String) {
+        store.edit { it.remove(stringPreferencesKey(PREFIX + pkg)) }
+    }
+
+    private companion object {
+        const val PREFIX = "profile:"
+    }
+}

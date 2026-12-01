@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Arsenic Notify</string>
+    <string name="listener_label">Arsenic Notify — personnalisation des notifications</string>
+    <string name="channel_lab_name">Laboratoire (tests)</string>
+    <string name="channel_lab_desc">Notifications de test générées depuis l’écran Labo.</string>
+    <string name="channel_group_mirrors">Notifications personnalisées</string>
+    <string name="channel_mirror_name">Miroir · %1$s</string>
+    <string name="channel_mirror_desc">Copie personnalisée des notifications de %1$s. L’original n’est jamais supprimé en v0.1.0.</string>
+    <string name="public_text">Nouvelle notification</string>
+</resources>
