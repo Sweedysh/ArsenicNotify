@@ -1,5 +1,6 @@
 package com.arsenic.notify.notify
 
+import android.os.Process
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.arsenic.notify.diagnostics.DiagType
@@ -29,7 +30,7 @@ class ArsenicListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         ServiceState.setConnected(true)
         graph.diagnostics.log(DiagType.LISTENER_CONNECTED)
-        val active = runCatching { activeNotifications }.getOrNull() ?: emptyArray()
+        val active = (runCatching { activeNotifications }.getOrNull() ?: emptyArray()).filter(::isSameProfile).toTypedArray()
         val ranking = runCatching { currentRanking }.getOrNull()
         scope.launch {
             graph.profiles.awaitLoaded()
@@ -45,6 +46,8 @@ class ArsenicListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap?) {
         // Anti-boucle n°1 : on ne traite jamais nos propres notifications.
         if (sbn.packageName == packageName) return
+        // Cloisonnement : jamais de notification d'un autre profil (profil professionnel, autre utilisateur).
+        if (!isSameProfile(sbn)) return
         // Filtre rapide (pas d'allocation) pour les apps non concernées.
         if (!graph.profiles.isObserved(sbn.packageName) && !graph.mirror.registry.contains(sbn.key)) return
         val ranking = RankingInfo.from(rankingMap, sbn.key)
@@ -56,9 +59,12 @@ class ArsenicListenerService : NotificationListenerService() {
             scope.launch { graph.processor.onOwnRemoved(sbn, reason) }
             return
         }
+        if (!isSameProfile(sbn)) return
         if (!graph.profiles.isObserved(sbn.packageName) && !graph.mirror.registry.contains(sbn.key)) return
         scope.launch { graph.processor.onRemoved(sbn, reason) }
     }
+
+    private fun isSameProfile(sbn: StatusBarNotification): Boolean = sbn.user == Process.myUserHandle()
 
     override fun onDestroy() {
         ServiceState.setConnected(false)

@@ -15,8 +15,8 @@ android {
         // Android 12 minimum : modèles de notification modernes, Icon bitmap, PendingIntent mutables.
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
     }
 
     buildTypes {
@@ -73,15 +73,12 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     // Rendu SVG 100 % local (aucun accès réseau).
     implementation(libs.androidsvg)
-
-    debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
     // Tests de rendu sur JVM (aucun appareil requis) : smoke test de l'UI + captures d'écran.

@@ -172,8 +172,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun copyReport() {
         val text = DeviceInfo.report(ctx, events.value)
-        ctx.getSystemService(ClipboardManager::class.java)
-            .setPrimaryClip(ClipData.newPlainText("Diagnostic Arsenic Notify", text))
+        val clip = ClipData.newPlainText("Diagnostic Arsenic Notify", text).apply {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                description.extras = android.os.PersistableBundle().apply {
+                    putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
+        }
+        ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
         _message.value = "Rapport copié (aucun contenu de message)."
     }
 

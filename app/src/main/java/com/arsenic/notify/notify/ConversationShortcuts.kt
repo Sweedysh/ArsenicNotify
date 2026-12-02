@@ -103,6 +103,8 @@ class ConversationShortcuts(private val context: Context, private val icons: Ico
         val info = ShortcutInfoCompat.Builder(context, id)
             .setShortLabel(label)
             .setLongLived(true)
+            // Confidentialité : invisibles dans le lanceur (appui long, recherche), utilisés seulement par les notifications.
+            .setExcludedFromSurfaces(ShortcutInfoCompat.SURFACE_LAUNCHER)
             .setPerson(person)
             .setIcon(icon)
             .setIntent(

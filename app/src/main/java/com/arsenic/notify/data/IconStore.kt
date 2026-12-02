@@ -79,6 +79,9 @@ class IconStore(private val context: Context) {
     }
 
     private fun renderSvg(bytes: ByteArray): Bitmap {
+        // Sécurité : entités XML désactivées (anti « billion laughs »). Aucun résolveur de
+        // fichiers externes n'est enregistré : les <image href> externes ne sont jamais chargés.
+        SVG.setInternalEntitiesEnabled(false)
         val svg = SVG.getFromInputStream(ByteArrayInputStream(bytes))
         if (svg.documentViewBox == null) {
             val w = svg.documentWidth

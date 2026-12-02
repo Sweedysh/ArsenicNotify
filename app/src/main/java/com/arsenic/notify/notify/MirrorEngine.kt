@@ -98,6 +98,7 @@ class MirrorEngine(
         val e = n.extras
         return when {
             sbn.packageName == context.packageName -> "notification d'Arsenic (anti-boucle)"
+            sbn.user != android.os.Process.myUserHandle() -> "autre profil (cloisonnement)"
             e.getBoolean(EXTRA_IS_MIRROR) -> "déjà une copie (anti-boucle)"
             n.flags and Notification.FLAG_GROUP_SUMMARY != 0 -> "résumé de groupe (évite les doublons)"
             n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0 -> "service de premier plan"

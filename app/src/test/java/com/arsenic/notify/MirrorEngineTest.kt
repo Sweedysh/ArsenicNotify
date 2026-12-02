@@ -166,5 +166,23 @@ class MirrorEngineTest {
         assertTrue(copy.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
     }
 
+    @Test
+    fun otherProfileNotificationsAreNeverCopied() {
+        val n = instagramLike().notification
+        @Suppress("DEPRECATION")
+        val work = StatusBarNotification(pkg, pkg, 9, null, 1_010_123, 0, 0, n, android.os.UserHandle.getUserHandleForUid(1_010_123), 3_000L)
+        assertFalse(app.graph.mirror.mirror(work, RankingInfo.EMPTY, profile(), MirrorEngine.Origin.AUTO))
+        assertTrue(copies().isEmpty())
+    }
+
+    @Test
+    fun contactShortcutIsHiddenFromLauncher() {
+        app.graph.mirror.mirror(instagramLike(), RankingInfo.EMPTY, profile(), MirrorEngine.Origin.AUTO)
+        val sid = copies().single().shortcutId
+        val platform = app.getSystemService(android.content.pm.ShortcutManager::class.java)
+        val sc = platform.dynamicShortcuts.single { it.id == sid }
+        assertTrue(sc.isExcludedFromSurfaces(android.content.pm.ShortcutInfo.SURFACE_LAUNCHER))
+    }
+
     private fun g() = app.graph
 }

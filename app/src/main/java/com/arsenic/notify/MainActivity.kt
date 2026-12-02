@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
+import com.arsenic.notify.data.InstalledApps
 import com.arsenic.notify.ui.ArsenicRoot
 import com.arsenic.notify.ui.LaunchRequest
 import com.arsenic.notify.ui.Tab
@@ -19,6 +20,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_TAB = "com.arsenic.notify.OPEN_TAB"
         const val EXTRA_OPEN_PACKAGE = "com.arsenic.notify.OPEN_PACKAGE"
         const val TAB_LAB = "lab"
+        private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
     }
 
     private val launchRequest = mutableStateOf<LaunchRequest?>(null)
@@ -48,7 +50,9 @@ class MainActivity : ComponentActivity() {
             TAB_LAB -> Tab.LAB
             else -> null
         }
+        // Activité exportée : un Intent externe ne peut ouvrir que la fiche d'une app réellement installée.
         val pkg = intent.getStringExtra(EXTRA_OPEN_PACKAGE)
+            ?.takeIf { it.length <= 255 && PACKAGE_NAME.matches(it) && InstalledApps.isInstalled(this, it) }
         if (tab != null || pkg != null) launchRequest.value = LaunchRequest(tab, pkg)
     }
 }
