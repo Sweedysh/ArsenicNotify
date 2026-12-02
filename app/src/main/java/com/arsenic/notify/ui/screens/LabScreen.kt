@@ -168,6 +168,7 @@ private fun DetectedCard(vm: MainViewModel, meta: NotificationMeta, profile: App
         StatusLine("Conversation système", if (meta.isConversation) "oui" else "non")
         StatusLine("Petite icône", meta.smallIconType)
         StatusLine("Grande icône", if (meta.hasLargeIcon) "présente" else "absente")
+        StatusLine("Nom de conversation (système)", if (meta.hasConversationLabel) "fourni" else "absent", meta.hasConversationLabel)
         StatusLine("Photo du contact", if (meta.avatarHint == "aucune") "introuvable dans la notification" else meta.avatarHint, meta.avatarHint != "aucune")
         StatusLine("Visibilité verrouillage", "${LockscreenPolicy.label(meta.visibility)} · réglage ${LockscreenPolicy.label(meta.lockscreenOverride)}")
         if (meta.flags.isNotEmpty()) StatusLine("Indicateurs", meta.flags.joinToString(", "))

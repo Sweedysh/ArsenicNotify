@@ -1,4 +1,4 @@
-# Sécurité et confidentialité — audit v0.1.3
+# Sécurité et confidentialité — audit v0.1.3, révisé en v0.1.4
 
 Audit fait avant la publication du dépôt (décembre 2026) : dépôt, application, APK.
 
@@ -24,9 +24,8 @@ Audit fait avant la publication du dépôt (décembre 2026) : dépôt, applicati
   - `ProfileInstallReceiver` (AndroidX) : protégé par `DUMP`.
 - **Cloisonnement des profils** : les notifications d'un autre profil (professionnel, autre utilisateur) ne sont **jamais** lues ni recopiées. Testé.
 - **Écran de verrouillage** : une copie n'est jamais plus visible que l'original déclaré par son app. La version publique masque le contenu. Les réglages système globaux s'appliquent toujours.
-- **Raccourcis de conversation** (nom et photo du contact) :
-  - exclus du lanceur, donc absents de l'appui long et de la recherche (`SURFACE_LAUNCHER`, Android 13+) ;
-  - supprimés dès que la copie disparaît, et purgés au redémarrage du service. Testé.
+- **Raccourcis de conversation** (nom et photo du contact) : supprimés dès que la copie disparaît, et purgés au redémarrage du service. Testé.
+  - ⚠️ Ils **ne peuvent pas** être masqués du lanceur. D'après le SDK, un raccourci exclu de `SURFACE_LAUNCHER` n'est pas publié du tout : la copie perdrait son statut de conversation. Ce « durcissement » de la v0.1.3 a été retiré en v0.1.4 après le test sur l'appareil. Un test empêche désormais de le réintroduire.
 - **Import SVG** : entités XML désactivées (protection contre les « bombes » d'expansion), aucun fichier externe chargé, 4 Mo maximum. Les PNG/JPEG sont décodés à taille réduite.
 - **URI d'autres apps** : jamais republiées. Les icônes sont rechargées en bitmap ou écartées.
 - **Anti-boucle et anti-doublon** : Arsenic ignore ses propres notifications et toute notification marquée comme copie.
@@ -36,7 +35,7 @@ Audit fait avant la publication du dépôt (décembre 2026) : dépôt, applicati
 
 1. **APK de débogage** (`dist/*-debug.apk`) : il est *debuggable*. Une personne ayant un accès ADB à votre téléphone déverrouillé (débogage USB activé) pourrait inspecter la mémoire de l'app. → Pour un usage quotidien, compilez une **version release signée avec votre propre clé** (Android Studio › *Build › Generate Signed App Bundle / APK*) et désactivez le débogage USB quand vous ne l'utilisez pas.
 2. **Accès aux notifications** : c'est une permission puissante par nature. Arsenic n'en fait rien d'autre que ce qui est décrit, et le code est public pour le vérifier.
-3. **Raccourcis de conversation** : pendant qu'une copie est affichée, le nom et la photo du contact sont conservés par le système, comme pour l'app d'origine.
+3. **Raccourcis de conversation** : pendant qu'une copie est affichée, le nom et la photo du contact sont conservés par le système, comme pour l'app d'origine. Ils sont aussi visibles dans l'appui long sur l'icône d'Arsenic et, selon le lanceur, dans sa recherche.
 4. **Historique des notifications** d'Android, s'il est activé par l'utilisateur : il enregistre aussi les copies.
 5. **AndroidSVG 1.4** : bibliothèque stable mais peu mise à jour. Les SVG importés sont choisis par l'utilisateur lui-même.
 

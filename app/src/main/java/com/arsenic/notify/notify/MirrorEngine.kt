@@ -290,7 +290,7 @@ class MirrorEngine(
         val contactPhoto = identity?.avatar?.takeIf { usePhoto && !identity.isGroup }?.let { IconCompat.createWithBitmap(it) }
         when {
             messaging != null -> {
-                b.setStyle(copyMessaging(messaging, glyphAvatar, contactPhoto))
+                b.setStyle(copyMessaging(messaging, glyphAvatar, contactPhoto, groupTitle = identity?.name?.takeIf { identity.isGroup }))
                 if (profile.conversationStyle && identity != null) attachConversation(b, mirrorId, pkg, identity, profile, usePhoto)
             }
 
@@ -360,6 +360,7 @@ class MirrorEngine(
         src: NotificationCompat.MessagingStyle,
         glyphAvatar: IconCompat?,
         senderPhoto: IconCompat?,
+        groupTitle: CharSequence? = null,
     ): NotificationCompat.MessagingStyle {
         // Photo d'origine rendue « portable » (jamais d'URI d'une autre app), ou glyphe imposé.
         fun Person.clean(fallback: IconCompat?): Person =
@@ -367,7 +368,7 @@ class MirrorEngine(
         // MessagingStyle exige un utilisateur nommé ; certaines apps n'en fournissent pas.
         val user = src.user.let { if (it.name.isNullOrEmpty()) it.toBuilder().setName("Moi").build() else it }
         val style = NotificationCompat.MessagingStyle(user.clean(null))
-            .setConversationTitle(src.conversationTitle)
+            .setConversationTitle(src.conversationTitle ?: groupTitle)
             .setGroupConversation(src.isGroupConversation)
         for (m in src.messages) {
             // Les pièces jointes (URI de l'app d'origine) ne sont pas recopiées : seul le texte l'est.

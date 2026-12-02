@@ -250,8 +250,25 @@ fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
             color = ArsenicColors.Grey,
         )
 
-        SectionLabel("Alertes et bannières")
-        ArsenicCard(highlight = profile.copyAlerts) {
+        SectionLabel("Remplacement par Arsenic")
+        ArsenicCard(highlight = profile.copyAlerts || profile.hideOriginal) {
+            ToggleRow(
+                "Masquer l’original",
+                "La notification de $label est retirée dès que la copie Arsenic est affichée : seule la copie reste.",
+                profile.hideOriginal,
+                { v -> edit { it.copy(hideOriginal = v, enabled = v || it.enabled, autoMirror = v || it.autoMirror) } },
+            )
+            AnimatedVisibility(profile.hideOriginal) {
+                Text(
+                    "• Une notification masquée ne peut pas être restaurée ; ouvrez la copie pour accéder à la conversation.\n" +
+                        "• Si vous lisez le message ailleurs (ordinateur), la copie reste jusqu’à ce que vous la balayiez.\n" +
+                        "• L’original peut encore sonner et apparaître une fraction de seconde : pour l’éviter, activez " +
+                        "« La copie prend le relais des alertes » et réglez $label sur Silencieux.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ArsenicColors.Grey,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+                )
+            }
             ToggleRow(
                 "La copie prend le relais des alertes",
                 "La copie sonne, vibre et s’affiche en bannière (glyphe au lieu du logo coloré).",

@@ -56,6 +56,10 @@ class MirrorRegistry(private val firstId: Int = 10_000, private val maxEntries: 
     @Synchronized
     fun idFor(sourceKey: String): Int? = byKey[sourceKey]?.id
 
+    /** Une copie est-elle actuellement affichée pour cet original (publiée et non balayée) ? */
+    @Synchronized
+    fun isActive(sourceKey: String): Boolean = byKey[sourceKey]?.dismissedByUser == false
+
     /** Oublie l'association et renvoie l'identifiant de la copie à annuler. */
     @Synchronized
     fun forget(sourceKey: String): Int? = byKey.remove(sourceKey)?.id

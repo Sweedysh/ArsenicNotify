@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  * Le système appelle ce service uniquement quand une notification change. Les apps non
  * observées sont écartées dès la première ligne (recherche dans un ensemble en mémoire).
  */
-class ArsenicListenerService : NotificationListenerService() {
+class ArsenicListenerService : NotificationListenerService(), NotificationProcessor.Hider {
 
     private val graph by lazy { applicationContext.graph }
 
@@ -27,7 +27,15 @@ class ArsenicListenerService : NotificationListenerService() {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
 
+    override fun hide(key: String) {
+        runCatching { cancelNotification(key) }
+    }
+
+    override fun active(pkg: String): List<StatusBarNotification> =
+        runCatching { activeNotifications.filter { it.packageName == pkg && isSameProfile(it) } }.getOrDefault(emptyList())
+
     override fun onListenerConnected() {
+        graph.processor.hider = this
         ServiceState.setConnected(true)
         graph.diagnostics.log(DiagType.LISTENER_CONNECTED)
         val active = (runCatching { activeNotifications }.getOrNull() ?: emptyArray()).filter(::isSameProfile).toTypedArray()
@@ -39,6 +47,7 @@ class ArsenicListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        graph.processor.hider = null
         ServiceState.setConnected(false)
         graph.diagnostics.log(DiagType.LISTENER_DISCONNECTED)
     }
@@ -67,6 +76,7 @@ class ArsenicListenerService : NotificationListenerService() {
     private fun isSameProfile(sbn: StatusBarNotification): Boolean = sbn.user == Process.myUserHandle()
 
     override fun onDestroy() {
+        if (graph.processor.hider === this) graph.processor.hider = null
         ServiceState.setConnected(false)
         scope.cancel()
         super.onDestroy()

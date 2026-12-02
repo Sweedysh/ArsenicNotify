@@ -36,6 +36,7 @@ class ProfileCodecTest {
             avatarMode = AvatarMode.GLYPH,
             respectSourceLockscreen = false,
             copyAlerts = true,
+            hideOriginal = true,
         )
         assertEquals(p, ProfileCodec.decode("com.discord", ProfileCodec.encode(p)))
     }
@@ -50,7 +51,7 @@ class ProfileCodecTest {
     fun corruptedValuesFallBackToDefaults() {
         val decoded = ProfileCodec.decode(TargetApps.MESSENGER, "v=1;en=peut-etre;src=INCONNU;sc=9;col=zz;garbage")
         val d = AppProfile.defaultFor(TargetApps.MESSENGER)
-        assertFalse(decoded.enabled)
+        assertEquals(d.enabled, decoded.enabled)
         assertEquals(d.iconSource, decoded.iconSource)
         assertEquals(AppProfile.MAX_SCALE, decoded.scale)
         assertEquals(d.color, decoded.color)
@@ -58,11 +59,19 @@ class ProfileCodecTest {
     }
 
     @Test
-    fun priorityDefaults() {
-        assertTrue(AppProfile.defaultFor(TargetApps.MESSENGER).conversationStyle)
-        assertFalse(AppProfile.defaultFor(TargetApps.GMAIL).conversationStyle)
-        assertTrue(AppProfile.defaultFor(TargetApps.DISCORD).preferSmallIcon)
-        assertFalse(AppProfile.defaultFor(TargetApps.DISCORD).autoMirror) // jamais de copie sans action utilisateur
+    fun baseSettingsForMessagingApps() {
+        // Photo de l'expéditeur en grand, logo monochrome de l'app en petit badge, en blanc.
+        val insta = AppProfile.defaultFor("com.instagram.android")
+        assertTrue(insta.enabled && insta.autoMirror && insta.conversationStyle && insta.preferSmallIcon)
+        assertEquals(AvatarMode.CONTACT, insta.avatarMode)
+        assertEquals(IconSource.APP_MONOCHROME, insta.iconSource)
+        assertEquals(ArsenicPalette.WHITE, insta.color)
+        // Le masquage de l'original n'est jamais activé sans action de l'utilisateur.
+        assertFalse(insta.hideOriginal)
+        assertTrue(AppProfile.defaultFor(TargetApps.MESSENGER).autoMirror)
+        // Les apps non messageries restent inactives par défaut.
+        val gmail = AppProfile.defaultFor(TargetApps.GMAIL)
+        assertFalse(gmail.enabled || gmail.autoMirror || gmail.conversationStyle)
     }
 
     @Test

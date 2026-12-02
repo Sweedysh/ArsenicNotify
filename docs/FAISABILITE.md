@@ -32,7 +32,7 @@ Premiers tests de la v0.1.0 sur le téléphone, avec Instagram :
 | Imposer une **icône de conversation** personnalisée | **Oui** (Android 11+) — MessagingStyle + raccourci longue durée | Photo (ou glyphe) en grand, badge monochrome | Confirmé ; photo et nom du contact depuis la v0.1.1 |
 | Reprendre la **photo du contact** | **Partiellement** — seulement si l'app d'origine la place dans sa notification ; l'icône de son raccourci n'est pas lisible par une app tierce (`ShortcutInfo.getIcon` réservé au système) | Copie identique à l'original, sauf le badge | v0.1.1, indicateur « Photo du contact » dans le Labo |
 | Afficher l'icône/le nom de Messenger sur la copie | **Non** — permissions système réservées | La copie porte le nom et (au pire) l'icône d'Arsenic | Impossible |
-| Supprimer l'original pour ne garder que la copie | Oui techniquement (`cancelNotification`) | Remplacement complet | **Volontairement absent** en v0.1.0 |
+| Supprimer l'original pour ne garder que la copie | Oui (`cancelNotification`) | Remplacement complet | Option « Masquer l'original » depuis la v0.2.0 (désactivée par défaut) |
 | Masquer l'original **seulement sur l'écran verrouillé** | **Oui**, par un réglage système que fait l'utilisateur | Seule la copie monochrome apparaît sur l'écran verrouillé | Documenté (§ 6) |
 | Superposition graphique sur l'écran verrouillé | **Non** pour une app normale | — | Écarté |
 | Changer la **taille** des icônes | **Non** (taille imposée par le système) | On ajuste seulement le remplissage du glyphe | Réglage « taille du glyphe » |

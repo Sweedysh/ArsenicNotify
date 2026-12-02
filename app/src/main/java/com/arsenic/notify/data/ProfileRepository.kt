@@ -51,7 +51,7 @@ class ProfileRepository(context: Context, scope: CoroutineScope) {
     fun profileFor(pkg: String): AppProfile = profiles.value[pkg] ?: AppProfile.defaultFor(pkg)
 
     /** Une app est observée si elle est prioritaire ou si sa personnalisation est activée. */
-    fun isObserved(pkg: String): Boolean = TargetApps.isPriority(pkg) || profiles.value[pkg]?.enabled == true
+    fun isObserved(pkg: String): Boolean = TargetApps.isPriority(pkg) || profileFor(pkg).enabled
 
     suspend fun update(pkg: String, transform: (AppProfile) -> AppProfile) {
         store.edit { prefs ->

@@ -175,13 +175,45 @@ class MirrorEngineTest {
         assertTrue(copies().isEmpty())
     }
 
+    /**
+     * Garde-fou de régression (v0.1.3) : un raccourci exclu du lanceur n'est PAS publié par Android
+     * (documentation de ShortcutInfo.Builder.setExcludedFromSurfaces). Robolectric ne reproduit pas
+     * ce comportement : on vérifie donc directement que l'exclusion n'est jamais demandée.
+     */
     @Test
-    fun contactShortcutIsHiddenFromLauncher() {
+    fun contactShortcutIsNeverExcludedFromLauncher() {
         app.graph.mirror.mirror(instagramLike(), RankingInfo.EMPTY, profile(), MirrorEngine.Origin.AUTO)
         val sid = copies().single().shortcutId
         val platform = app.getSystemService(android.content.pm.ShortcutManager::class.java)
         val sc = platform.dynamicShortcuts.single { it.id == sid }
-        assertTrue(sc.isExcludedFromSurfaces(android.content.pm.ShortcutInfo.SURFACE_LAUNCHER))
+        assertFalse(sc.isExcludedFromSurfaces(android.content.pm.ShortcutInfo.SURFACE_LAUNCHER))
+    }
+
+    @Test
+    fun groupCopyKeepsConversationName() {
+        val avatar = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.CYAN) }
+        val me = Person.Builder().setName("Moi").setKey("me").build()
+        val member = Person.Builder().setName("Sam").setKey("u7").build()
+        val n = NotificationCompat.Builder(app, "x")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("mon.compte")
+            .setWhen(1_000L)
+            .setLargeIcon(avatar)
+            .setStyle(NotificationCompat.MessagingStyle(me).setGroupConversation(true).addMessage("Salut", 1_000L, member))
+            .build()
+        @Suppress("DEPRECATION")
+        val sbn = StatusBarNotification(pkg, pkg, 11, null, 10_123, 0, 0, n, Process.myUserHandle(), 1_000L)
+        val ranking = RankingInfo.EMPTY.copy(conversationLabel = "Les amis", conversationShortcutId = "thread-1")
+        assertTrue(app.graph.mirror.mirror(sbn, ranking, profile(), MirrorEngine.Origin.AUTO))
+        val copy = copies().single()
+        val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(copy)!!
+        assertEquals("Les amis", style.conversationTitle.toString())
+        val sc = ShortcutManagerCompat.getDynamicShortcuts(app).single { it.id == copy.shortcutId }
+        assertEquals("Les amis", sc.shortLabel.toString())
+        // Photo de groupe retrouvée dans la grande icône (Android ne renvoie jamais l'icône d'un raccourci relu).
+        val identity = app.graph.resolver.resolve(sbn, ranking, NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n), "Instagram")
+        assertEquals("grande icône", identity.avatarSource)
+        assertNotNull(identity.avatar)
     }
 
     private fun g() = app.graph

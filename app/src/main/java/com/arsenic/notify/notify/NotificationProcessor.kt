@@ -1,7 +1,9 @@
 package com.arsenic.notify.notify
 
+import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.arsenic.notify.core.HiddenOriginals
 import com.arsenic.notify.data.ProfileRepository
 import com.arsenic.notify.diagnostics.DiagType
 import com.arsenic.notify.diagnostics.DiagnosticsLog
@@ -16,6 +18,16 @@ class NotificationProcessor(
     private val diag: DiagnosticsLog,
     private val mirror: MirrorEngine,
 ) {
+    /** Accès au service d'écoute pour masquer un original (null tant que le service n'est pas connecté). */
+    interface Hider {
+        fun hide(key: String)
+        fun active(pkg: String): List<StatusBarNotification>
+    }
+
+    @Volatile
+    var hider: Hider? = null
+
+    val hidden = HiddenOriginals()
 
     suspend fun onPosted(sbn: StatusBarNotification, ranking: RankingInfo) {
         profiles.awaitLoaded()
@@ -33,9 +45,46 @@ class NotificationProcessor(
             // Une copie créée depuis le Labo suit aussi les mises à jour de son original.
             mirror.mirror(sbn, ranking, profile, MirrorEngine.Origin.AUTO)
         }
+        if (profile.enabled && profile.hideOriginal) maybeHide(sbn)
+    }
+
+    /**
+     * Masque l'original UNIQUEMENT si sa copie est réellement affichée. Les résumés de groupe
+     * (jamais recopiés) sont masqués quand leur groupe n'a plus d'enfant visible, sinon le logo
+     * coloré resterait dans le volet.
+     */
+    private fun maybeHide(sbn: StatusBarNotification) {
+        val h = hider ?: return
+        val isSummary = sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+        if (isSummary) {
+            val visibleChildren = h.active(sbn.packageName).filter {
+                it.groupKey == sbn.groupKey && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 && !hidden.contains(it.key)
+            }
+            if (visibleChildren.isEmpty()) hide(h, sbn)
+            return
+        }
+        if (!mirror.registry.isActive(sbn.key) || !mirror.canPost()) return
+        hide(h, sbn)
+        // Le résumé du groupe n'a-t-il plus d'autre enfant visible ?
+        val sameGroup = h.active(sbn.packageName).filter { it.groupKey == sbn.groupKey && it.key != sbn.key }
+        val others = sameGroup.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 && !hidden.contains(it.key) }
+        if (others.isEmpty()) {
+            sameGroup.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0 }.forEach { hide(h, it) }
+        }
+    }
+
+    private fun hide(h: Hider, sbn: StatusBarNotification) {
+        hidden.mark(sbn.key)
+        h.hide(sbn.key)
+        diag.log(DiagType.ORIGINAL_HIDDEN, sbn.packageName, detail = NotificationInspector.keyHash(sbn.key))
     }
 
     fun onRemoved(sbn: StatusBarNotification, reason: Int) {
+        // Masquage volontaire par Arsenic (directement ou via le résumé de groupe) : la copie reste affichée.
+        if (reason in HIDE_REASONS && hidden.consume(sbn.key)) {
+            live.remove(sbn.key)
+            return
+        }
         if (live.contains(sbn.key)) {
             live.remove(sbn.key)
             diag.log(DiagType.REMOVED, sbn.packageName, detail = reasonLabel(reason))
@@ -55,6 +104,12 @@ class NotificationProcessor(
     }
 
     companion object {
+        private val HIDE_REASONS = setOf(
+            NotificationListenerService.REASON_LISTENER_CANCEL,
+            NotificationListenerService.REASON_LISTENER_CANCEL_ALL,
+            NotificationListenerService.REASON_GROUP_SUMMARY_CANCELED,
+        )
+
         fun reasonLabel(reason: Int): String = when (reason) {
             NotificationListenerService.REASON_CLICK -> "touchée"
             NotificationListenerService.REASON_CANCEL -> "balayée"

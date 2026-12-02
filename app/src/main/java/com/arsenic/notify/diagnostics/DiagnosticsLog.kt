@@ -16,6 +16,7 @@ enum class DiagType(val label: String) {
     MIRROR_CANCELLED("COPIE RETIRÉE"),
     MIRROR_SKIPPED("COPIE IGNORÉE"),
     LAB_POSTED("TEST PUBLIÉ"),
+    ORIGINAL_HIDDEN("ORIGINAL MASQUÉ"),
     ERROR("ERREUR"),
 }
 
@@ -45,6 +46,8 @@ data class NotificationMeta(
     val hasPublicVersion: Boolean,
     /** Où se trouve une photo de contact dans la notification (ou « aucune »). */
     val avatarHint: String,
+    /** Le système fournit-il le nom de la conversation (raccourci de l'app d'origine) ? */
+    val hasConversationLabel: Boolean = false,
 )
 
 data class DiagEvent(

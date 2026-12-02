@@ -40,7 +40,7 @@ object ArsenicPalette {
     const val GREY: Int = 0xFF7A7A7A.toInt()
     const val DARK_RED: Int = 0xFF8E0F15.toInt()
 
-    val choices: List<Int> = listOf(RED, WHITE, LIGHT_GREY, GREY, DARK_RED)
+    val choices: List<Int> = listOf(WHITE, LIGHT_GREY, GREY, RED, DARK_RED)
 }
 
 /**
@@ -58,7 +58,7 @@ data class AppProfile(
     val importMode: ImportMode = ImportMode.AUTO,
     val invert: Boolean = false,
     val style: RenderStyle = RenderStyle.SOLID,
-    val color: Int = ArsenicPalette.RED,
+    val color: Int = ArsenicPalette.WHITE,
     /** Remplissage du glyphe dans son cadre (0.5 à 1.0). La taille d'affichage est imposée par le système. */
     val scale: Float = DEFAULT_SCALE,
     /** Android 17 : demande l'affichage de la petite icône au lieu de l'icône du lanceur. */
@@ -75,6 +75,11 @@ data class AppProfile(
      * l'original réglé sur « Silencieux » dans les paramètres Android de l'app d'origine.
      */
     val copyAlerts: Boolean = false,
+    /**
+     * Masque la notification d'origine dès que la copie est affichée : seule la copie Arsenic
+     * reste visible. Irréversible pour une notification déjà masquée.
+     */
+    val hideOriginal: Boolean = false,
 ) {
     /** Clé de cache de l'icône : change dès qu'un paramètre visuel change. */
     fun iconKey(importStamp: Long): String =
@@ -85,11 +90,20 @@ data class AppProfile(
         const val MIN_SCALE = 0.5f
         const val MAX_SCALE = 1.0f
 
-        fun defaultFor(pkg: String): AppProfile = AppProfile(
-            packageName = pkg,
-            glyph = TargetApps.defaultGlyph(pkg),
-            conversationStyle = TargetApps.defaultConversationStyle(pkg),
-        )
+        /**
+         * Réglages de base. Pour les messageries : copie automatique en style conversation,
+         * photo de l'expéditeur en grand et logo monochrome de l'app en petit badge, en blanc.
+         */
+        fun defaultFor(pkg: String): AppProfile {
+            val messaging = TargetApps.isMessaging(pkg)
+            return AppProfile(
+                packageName = pkg,
+                enabled = messaging,
+                autoMirror = messaging,
+                glyph = TargetApps.defaultGlyph(pkg),
+                conversationStyle = messaging,
+            )
+        }
     }
 }
 
@@ -117,6 +131,7 @@ object ProfileCodec {
         add("av=${p.avatarMode.name}")
         add("rsl=${p.respectSourceLockscreen}")
         add("ca=${p.copyAlerts}")
+        add("ho=${p.hideOriginal}")
     }.joinToString(";")
 
     fun decode(pkg: String, raw: String): AppProfile {
@@ -142,6 +157,7 @@ object ProfileCodec {
             avatarMode = m["av"].enumOr(d.avatarMode),
             respectSourceLockscreen = m["rsl"].bool(d.respectSourceLockscreen),
             copyAlerts = m["ca"].bool(d.copyAlerts),
+            hideOriginal = m["ho"].bool(d.hideOriginal),
         )
     }
 

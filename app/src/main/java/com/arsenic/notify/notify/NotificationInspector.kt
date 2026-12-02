@@ -36,6 +36,7 @@ object NotificationInspector {
             messageCount = messages?.size ?: 0,
             hasPublicVersion = n.publicVersion != null,
             avatarHint = runCatching { ConversationResolver.avatarHint(n) }.getOrDefault("?"),
+            hasConversationLabel = !ranking.conversationLabel.isNullOrBlank(),
         )
     }
 

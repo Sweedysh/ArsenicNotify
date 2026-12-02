@@ -15,7 +15,12 @@
 
 ## Liées à la recréation
 
-11. **Doublon visible dans le volet** en v0.1.0 : l'original n'est jamais supprimé. On peut le masquer **uniquement sur l'écran verrouillé** par un réglage système de l'app d'origine (voir FAISABILITE.md § 6), si Nothing OS expose ce réglage par catégorie.
+11 bis. **Masquer l'original (v0.2.0, option).**
+    - Une notification masquée ne peut pas être restaurée.
+    - Si le message est lu ailleurs (ordinateur), l'app d'origine ne peut plus retirer sa notification, puisqu'elle l'est déjà : la copie reste jusqu'à ce qu'on la balaie.
+    - L'original peut encore sonner et s'afficher une fraction de seconde avant d'être masqué. Pour l'éviter, réglez-le sur « Silencieux » et confiez les alertes à la copie.
+    - Retirer une notification signale à l'app d'origine qu'elle a été « effacée », comme un balayage.
+11. **Doublon visible dans le volet** sans l'option ci-dessus : l'original est conservé. On peut le masquer **uniquement sur l'écran verrouillé** par un réglage système de l'app d'origine (voir FAISABILITE.md § 6), si Nothing OS expose ce réglage par catégorie.
 12. **Pièces jointes non recopiées.** Images et autocollants restent dans l'original ; la copie affiche « 📎 ».
 13. **Photo du contact.** Elle n'est reprise que si l'app d'origine la place **dans sa notification** (avatar de l'expéditeur, grande icône…). Si l'app ne la fournit que via son propre raccourci, Android ne permet pas à une app tierce de la lire. La copie affiche alors le glyphe. L'onglet LABO indique, pour chaque notification reçue, si une photo est disponible. Les photos fournies sous forme d'URI sont rechargées en bitmap si elles sont lisibles, sinon omises.
 13 bis. **Raccourcis de conversation.** Pendant qu'une copie est affichée, son raccourci (nom et photo du contact) est conservé par le système, comme pour l'app d'origine. Il est supprimé dès que la copie disparaît.
@@ -24,7 +29,7 @@
 15. **Sons.** Par défaut, les canaux « Miroir » sont silencieux, pour ne pas doubler l'alerte de l'original. Avec l'option « La copie prend le relais des alertes », la copie utilise un canal « Alerte » sonore, et l'original doit alors être réglé sur « Silencieux » à la main. Arsenic ne peut pas modifier les réglages d'une autre app.
 16. **« Ne pas déranger ».** Les exceptions accordées à Messenger ne s'appliquent pas à Arsenic. Il faut les configurer séparément.
 17. **Regroupement automatique.** Au-delà de quelques copies, Android les regroupe sous un résumé « Arsenic Notify ».
-18. **Raccourcis de conversation.** Pour les copies réelles, un raccourci est publié par conversation, et supprimé avec la copie. Le Labo publie en plus un raccourci par app, sans donnée personnelle. Ces raccourcis peuvent apparaître brièvement dans l'appui long sur l'icône d'Arsenic.
+18. **Raccourcis de conversation.** Pour les copies réelles, un raccourci est publié par conversation, et supprimé avec la copie. Le Labo publie en plus un raccourci par app, sans donnée personnelle. Tant qu'une copie est affichée, son raccourci (nom du contact) est visible dans l'appui long sur l'icône d'Arsenic. Android ne permet pas de le masquer : un raccourci exclu du lanceur n'est pas publié du tout.
 19. **Démarrage à froid.** Pendant quelques millisecondes après le lancement du processus, les profils ne sont pas encore lus. Une notification d'une app **non prioritaire** arrivant exactement à ce moment n'est pas traitée. Les quatre apps prioritaires sont toujours observées.
 20. **Délai du Labo.** Le délai de 10/30 s s'appuie sur un minuteur en mémoire. Il est fiable quand le service d'écoute est actif (processus lié par le système). Si le service est inactif, Android peut figer l'app en arrière-plan.
 

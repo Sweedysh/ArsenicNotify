@@ -1,4 +1,4 @@
-# Arsenic Notify — v0.1.3 (prototype)
+# Arsenic Notify — v0.2.0 (prototype)
 
 Personnalisation **locale et privée** de l'apparence des notifications Android, **sans root**. Le prototype est conçu pour un Nothing Phone sous Nothing OS 5.0 (Android 17), avec une identité noir, blanc et rouge en matrice de points.
 
@@ -25,9 +25,14 @@ L'analyse complète, avec ses sources, se trouve dans **[docs/FAISABILITE.md](do
 
 Sur le téléphone, avec Instagram, **Nothing OS respecte la petite icône** : la copie s'affiche avec le glyphe monochrome, aussi bien dans le volet (badge de conversation) que sur l'écran verrouillé. Seul l'original reste coloré. Détails dans [docs/FAISABILITE.md § 0](docs/FAISABILITE.md).
 
+**v0.2.0 — remplacement** :
+- **Réglages de base** pour les messageries (Instagram, Messenger, WhatsApp, Discord, Telegram, Signal, Snapchat, Messages) : copie automatique en style conversation, **photo de l'expéditeur en grand**, **logo monochrome de l'app en petit badge**, couleur **blanche**.
+- Option **« Masquer l'original »** (par app, désactivée par défaut) : la notification de l'app est retirée dès que la copie Arsenic est affichée, résumé de groupe compris. Seule la copie reste. Un original n'est jamais masqué tant que sa copie n'est pas réellement affichée.
+
+**v0.1.4 — correctif** : les copies redeviennent des conversations, avec photo et nom du contact. Le masquage des raccourcis dans le lanceur (v0.1.3) empêchait en réalité Android de les publier ; il est retiré. Pour les groupes, la copie reprend le nom fourni par le système, et le Labo indique si ce nom est disponible.
+
 **v0.1.3 — sécurité** (audit complet dans [docs/SECURITE.md](docs/SECURITE.md)) :
 - les notifications du profil professionnel et des autres utilisateurs ne sont jamais recopiées ;
-- les raccourcis de conversation (nom et photo du contact) sont masqués du lanceur ;
 - import SVG durci ;
 - l'activité exportée ne peut ouvrir que la fiche d'une app installée ;
 - l'outillage d'aperçu Compose (activité exportée inutile) est retiré de l'APK de débogage.
@@ -52,7 +57,7 @@ Sur le téléphone, avec Instagram, **Nothing OS respecte la petite icône** : l
 | Comparer avec l'original | **LABO › Notifications réelles détectées** : petite icône d'origine, icône du lanceur et icône Arsenic côte à côte, puis « Publier une copie » (l'original est conservé) |
 | Tester l'écran de verrouillage | Délai 10 s / 30 s avant publication, le temps de verrouiller le téléphone |
 | Diagnostic local sans contenu | **DIAG** : appareil, état du service, canaux, journal technique en mémoire vive, rapport copiable **sans aucun titre ni texte** |
-| Ne pas supprimer les originaux | Garanti : aucun appel à `cancelNotification` dans le code |
+| Ne pas supprimer les originaux | v0.1.x : garanti. Depuis la v0.2.0 : uniquement sur demande, via l'option « Masquer l'original » de chaque app |
 
 Également inclus (bases des fonctions suivantes) :
 - **profils par application** (DataStore) ;
@@ -128,7 +133,7 @@ Prérequis : **JDK 17** et **Android SDK 36**. Android Studio récent (2025.1.3 
 # Ou en ligne de commande :
 export ANDROID_HOME=/chemin/vers/Android/Sdk     # ou un fichier local.properties avec sdk.dir=…
 ./gradlew assembleDebug            # → app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest        # 25 tests unitaires + 10 tests du moteur de copie + 2 tests d'interface (Robolectric)
+./gradlew testDebugUnitTest        # 25 tests unitaires + 13 tests du moteur de copie et du masquage + 2 tests d'interface (Robolectric)
                                    #   captures → app/build/outputs/roborazzi/
 ./gradlew lintDebug                # analyse statique
 ./gradlew assembleRelease          # APK minifié (R8), à signer avec votre clé
@@ -136,10 +141,10 @@ export ANDROID_HOME=/chemin/vers/Android/Sdk     # ou un fichier local.propertie
 
 ## Installation
 
-APK de débogage fourni : `dist/ArsenicNotify-0.1.3-debug.apk`, signé avec une clé de débogage. Il s'installe par-dessus une version précédente en conservant les réglages. Pour un usage quotidien, préférez une version release signée avec votre propre clé : voir [docs/SECURITE.md](docs/SECURITE.md).
+APK de débogage fourni : `dist/ArsenicNotify-0.2.0-debug.apk`, signé avec une clé de débogage. Il s'installe par-dessus une version précédente en conservant les réglages. Pour un usage quotidien, préférez une version release signée avec votre propre clé : voir [docs/SECURITE.md](docs/SECURITE.md).
 
 ```bash
-adb install -r dist/ArsenicNotify-0.1.3-debug.apk
+adb install -r dist/ArsenicNotify-0.2.0-debug.apk
 ```
 
 Vous pouvez aussi copier l'APK sur le téléphone et l'ouvrir. Dans ce cas, Android 13+ exige d'**autoriser les paramètres restreints** avant d'accorder l'accès aux notifications : *Fiche de l'app › ⋮ › Autoriser les paramètres restreints*. L'onglet ÉTAT y mène directement.

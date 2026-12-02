@@ -103,8 +103,9 @@ class ConversationShortcuts(private val context: Context, private val icons: Ico
         val info = ShortcutInfoCompat.Builder(context, id)
             .setShortLabel(label)
             .setLongLived(true)
-            // Confidentialité : invisibles dans le lanceur (appui long, recherche), utilisés seulement par les notifications.
-            .setExcludedFromSurfaces(ShortcutInfoCompat.SURFACE_LAUNCHER)
+            // NE PAS utiliser setExcludedFromSurfaces(SURFACE_LAUNCHER) : d'après la documentation du SDK,
+            // un raccourci exclu du lanceur n'est tout simplement pas publié (pushDynamicShortcut sans effet),
+            // et la copie perd alors son statut de conversation (ni photo, ni nom du contact).
             .setPerson(person)
             .setIcon(icon)
             .setIntent(

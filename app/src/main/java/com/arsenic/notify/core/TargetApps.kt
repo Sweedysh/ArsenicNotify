@@ -41,5 +41,7 @@ object TargetApps {
         "org.thoughtcrime.securesms", "com.snapchat.android", "com.facebook.katana",
     )
 
-    fun defaultConversationStyle(pkg: String): Boolean = pkg in messagingApps
+    fun isMessaging(pkg: String): Boolean = pkg in messagingApps
+
+    fun defaultConversationStyle(pkg: String): Boolean = isMessaging(pkg)
 }
