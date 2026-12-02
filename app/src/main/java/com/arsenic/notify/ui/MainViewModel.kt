@@ -160,8 +160,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun openAppDetails() = SystemIntents.openAppDetails(ctx)
     fun openSourceNotificationSettings(pkg: String) = SystemIntents.openAppNotificationSettings(ctx, pkg)
     fun openMirrorChannelSettings(pkg: String) {
-        g.channels.ensureMirrorChannel(pkg, label(pkg))
-        SystemIntents.openChannelSettings(ctx, ChannelManager.mirrorChannelId(pkg))
+        val alerting = g.profiles.profileFor(pkg).copyAlerts
+        SystemIntents.openChannelSettings(ctx, g.channels.ensureFor(pkg, label(pkg), alerting))
     }
 
     // ---------------------------------------------------------------- diagnostic

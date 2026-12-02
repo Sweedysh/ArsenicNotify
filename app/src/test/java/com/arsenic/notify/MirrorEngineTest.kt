@@ -142,5 +142,29 @@ class MirrorEngineTest {
         assertEquals(1, copies().size)
     }
 
+    @Test
+    fun copyCanTakeOverAlertsOnItsOwnLoudChannel() {
+        val p = profile().copy(copyAlerts = true)
+        assertTrue(app.graph.mirror.mirror(instagramLike(), RankingInfo.EMPTY, p, MirrorEngine.Origin.AUTO))
+        val copy = copies().single()
+        assertEquals(com.arsenic.notify.notify.ChannelManager.alertChannelId(pkg), copy.channelId)
+        val channel = nm.getNotificationChannel(copy.channelId)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+        assertNotNull(channel.sound)
+        // Nouveau message dans la même conversation : la copie doit réalerter.
+        assertTrue(app.graph.mirror.mirror(instagramLike("Nouveau message"), RankingInfo.EMPTY, p, MirrorEngine.Origin.AUTO))
+        assertEquals(0, copies().single().flags and Notification.FLAG_ONLY_ALERT_ONCE)
+    }
+
+    @Test
+    fun discreetCopyUsesSilentChannelAndNeverRealerts() {
+        val p = profile()
+        app.graph.mirror.mirror(instagramLike(), RankingInfo.EMPTY, p, MirrorEngine.Origin.AUTO)
+        app.graph.mirror.mirror(instagramLike("Nouveau message"), RankingInfo.EMPTY, p, MirrorEngine.Origin.AUTO)
+        val copy = copies().single()
+        assertEquals(com.arsenic.notify.notify.ChannelManager.mirrorChannelId(pkg), copy.channelId)
+        assertTrue(copy.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+    }
+
     private fun g() = app.graph
 }

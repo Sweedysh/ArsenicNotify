@@ -35,6 +35,7 @@ class ProfileCodecTest {
             largeIcon = LargeIconMode.GLYPH,
             avatarMode = AvatarMode.GLYPH,
             respectSourceLockscreen = false,
+            copyAlerts = true,
         )
         assertEquals(p, ProfileCodec.decode("com.discord", ProfileCodec.encode(p)))
     }

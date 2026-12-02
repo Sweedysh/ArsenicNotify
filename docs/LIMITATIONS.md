@@ -21,7 +21,7 @@
 13 bis. **Raccourcis de conversation.** Pendant qu'une copie est affichée, son raccourci (nom et photo du contact) est conservé par le système, comme pour l'app d'origine. Il est supprimé dès que la copie disparaît.
 13 ter. **« Notifications Essential » de Nothing OS.** Une app marquée « Essential » garde sa carte (colorée) en tête de l'écran verrouillé, et les autres notifications peuvent y être réduites à des icônes. Pour ne voir que la copie, retirez l'app d'origine de cette liste.
 14. **Réponse rapide.** Elle part bien par l'app d'origine (même `PendingIntent`), mais la mise à jour de la copie dépend de la mise à jour de l'original par cette app. **À vérifier par app.**
-15. **Sons.** Les canaux « Miroir » sont silencieux, pour ne pas doubler l'alerte de l'original. Si l'original est un jour supprimé (v0.2), il faudra un canal sonore.
+15. **Sons.** Par défaut, les canaux « Miroir » sont silencieux, pour ne pas doubler l'alerte de l'original. Avec l'option « La copie prend le relais des alertes », la copie utilise un canal « Alerte » sonore, et l'original doit alors être réglé sur « Silencieux » à la main. Arsenic ne peut pas modifier les réglages d'une autre app.
 16. **« Ne pas déranger ».** Les exceptions accordées à Messenger ne s'appliquent pas à Arsenic. Il faut les configurer séparément.
 17. **Regroupement automatique.** Au-delà de quelques copies, Android les regroupe sous un résumé « Arsenic Notify ».
 18. **Raccourcis de conversation.** Pour les copies réelles, un raccourci est publié par conversation, et supprimé avec la copie. Le Labo publie en plus un raccourci par app, sans donnée personnelle. Ces raccourcis peuvent apparaître brièvement dans l'appui long sur l'icône d'Arsenic.

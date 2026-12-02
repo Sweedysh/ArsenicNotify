@@ -1,4 +1,4 @@
-# Arsenic Notify — v0.1.1 (prototype)
+# Arsenic Notify — v0.1.2 (prototype)
 
 Personnalisation **locale et privée** de l'apparence des notifications Android, **sans root**. Le prototype est conçu pour un Nothing Phone sous Nothing OS 5.0 (Android 17), avec une identité noir, blanc et rouge en matrice de points.
 
@@ -24,6 +24,10 @@ L'analyse complète, avec ses sources, se trouve dans **[docs/FAISABILITE.md](do
 ## Premiers résultats sur Nothing OS 5.0
 
 Sur le téléphone, avec Instagram, **Nothing OS respecte la petite icône** : la copie s'affiche avec le glyphe monochrome, aussi bien dans le volet (badge de conversation) que sur l'écran verrouillé. Seul l'original reste coloré. Détails dans [docs/FAISABILITE.md § 0](docs/FAISABILITE.md).
+
+**Nouveautés de la v0.1.2** :
+- option **« La copie prend le relais des alertes »** : la copie sonne, vibre et s'affiche en bannière avec le glyphe. Une fois l'original réglé sur « Silencieux » dans les paramètres Android, le logo coloré disparaît des bannières sans que rien ne soit supprimé ;
+- chaque nouveau message reçu dans une conversation réalerte, mais pas vos propres réponses.
 
 **Nouveautés de la v0.1.1** :
 - les copies de conversations reprennent le **nom et la photo du contact**, comme l'original, et seul le badge d'app devient monochrome. Le réglage « Photo du contact » permet de choisir entre la photo d'origine et le glyphe monochrome ;
@@ -117,7 +121,7 @@ Prérequis : **JDK 17** et **Android SDK 36**. Android Studio récent (2025.1.3 
 # Ou en ligne de commande :
 export ANDROID_HOME=/chemin/vers/Android/Sdk     # ou un fichier local.properties avec sdk.dir=…
 ./gradlew assembleDebug            # → app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest        # 25 tests unitaires + 6 tests du moteur de copie + 2 tests d'interface (Robolectric)
+./gradlew testDebugUnitTest        # 25 tests unitaires + 8 tests du moteur de copie + 2 tests d'interface (Robolectric)
                                    #   captures → app/build/outputs/roborazzi/
 ./gradlew lintDebug                # analyse statique
 ./gradlew assembleRelease          # APK minifié (R8), à signer avec votre clé
@@ -125,10 +129,10 @@ export ANDROID_HOME=/chemin/vers/Android/Sdk     # ou un fichier local.propertie
 
 ## Installation
 
-APK de débogage fourni : `dist/ArsenicNotify-0.1.1-debug.apk`, signé avec une clé de débogage. Il s'installe par-dessus la v0.1.0 en conservant les réglages.
+APK de débogage fourni : `dist/ArsenicNotify-0.1.2-debug.apk`, signé avec une clé de débogage. Il s'installe par-dessus une version précédente en conservant les réglages.
 
 ```bash
-adb install -r dist/ArsenicNotify-0.1.1-debug.apk
+adb install -r dist/ArsenicNotify-0.1.2-debug.apk
 ```
 
 Vous pouvez aussi copier l'APK sur le téléphone et l'ouvrir. Dans ce cas, Android 13+ exige d'**autoriser les paramètres restreints** avant d'accorder l'accès aux notifications : *Fiche de l'app › ⋮ › Autoriser les paramètres restreints*. L'onglet ÉTAT y mène directement.

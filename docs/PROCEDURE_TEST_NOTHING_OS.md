@@ -80,6 +80,14 @@ Refaites 1 à 3 avec **Discord** → **R18**.
 
 > Pour revenir en arrière : réactivez « Écran de verrouillage › Tout afficher » dans les réglages de Messenger, puis désactivez la copie automatique.
 
+## 6 bis. Variante : la copie prend le relais des alertes (v0.1.2)
+
+1. **APPS › Instagram** (ou Messenger) : activez **La copie prend le relais des alertes**.
+2. Touchez **Rendre … silencieux** et réglez chaque catégorie de messages sur **Silencieux**.
+3. Dans *Paramètres › Notifications*, masquez les notifications silencieuses dans la barre d'état et sur l'écran verrouillé, si l'option existe.
+4. Téléphone **déverrouillé**, recevez un message. Attendu : une seule bannière, celle de la copie, avec le glyphe, le son et la vibration → **R24**.
+5. Recevez un 2ᵉ message dans la même conversation : la copie réalerte-t-elle ? Répondez depuis la copie : elle ne doit **pas** réalerter → **R25**.
+
 ## 7. Variantes visuelles
 
 Dans **APPS › Messenger**, testez **Matrice de points**, les couleurs, **Importer PNG/SVG** et la **taille du glyphe**, puis republiez le test B ou C → **R22**.
@@ -118,5 +126,7 @@ Dans **APPS › Messenger**, testez **Matrice de points**, les couleurs, **Impor
 | R21 | Absence de doublons | |
 | R22 | Rendu matriciel, import, couleurs | |
 | R23 | Consommation batterie sur 24 h | |
+| R24 | Bannière : seule la copie (glyphe) surgit ? | |
+| R25 | Réalerte sur nouveau message, pas sur sa propre réponse | |
 
 **Décision pour la v0.2** : si R6/R9 ou R10 sont positifs et R14/R15 fonctionnent, le remplacement automatique (avec annulation de l'original) devient envisageable, désactivé par défaut et réversible.

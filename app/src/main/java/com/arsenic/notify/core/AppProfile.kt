@@ -70,6 +70,11 @@ data class AppProfile(
     val avatarMode: AvatarMode = AvatarMode.CONTACT,
     /** Reprendre la visibilité écran de verrouillage choisie pour l'app d'origine. */
     val respectSourceLockscreen: Boolean = true,
+    /**
+     * La copie prend le relais des alertes : son, vibration et bannière. À combiner avec
+     * l'original réglé sur « Silencieux » dans les paramètres Android de l'app d'origine.
+     */
+    val copyAlerts: Boolean = false,
 ) {
     /** Clé de cache de l'icône : change dès qu'un paramètre visuel change. */
     fun iconKey(importStamp: Long): String =
@@ -111,6 +116,7 @@ object ProfileCodec {
         add("li=${p.largeIcon.name}")
         add("av=${p.avatarMode.name}")
         add("rsl=${p.respectSourceLockscreen}")
+        add("ca=${p.copyAlerts}")
     }.joinToString(";")
 
     fun decode(pkg: String, raw: String): AppProfile {
@@ -135,6 +141,7 @@ object ProfileCodec {
             largeIcon = m["li"].enumOr(d.largeIcon),
             avatarMode = m["av"].enumOr(d.avatarMode),
             respectSourceLockscreen = m["rsl"].bool(d.respectSourceLockscreen),
+            copyAlerts = m["ca"].bool(d.copyAlerts),
         )
     }
 

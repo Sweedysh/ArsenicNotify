@@ -250,6 +250,33 @@ fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
             color = ArsenicColors.Grey,
         )
 
+        SectionLabel("Alertes et bannières")
+        ArsenicCard(highlight = profile.copyAlerts) {
+            ToggleRow(
+                "La copie prend le relais des alertes",
+                "La copie sonne, vibre et s’affiche en bannière (glyphe au lieu du logo coloré).",
+                profile.copyAlerts,
+                { v -> edit { it.copy(copyAlerts = v, autoMirror = v || it.autoMirror, enabled = v || it.enabled) } },
+            )
+            AnimatedVisibility(profile.copyAlerts) {
+                Column {
+                    Text(
+                        "Pour ne plus voir le logo coloré :\n" +
+                            "1. « Réglages notifications de $label » › chaque catégorie de messages › Silencieux.\n" +
+                            "   L’original ne sonne plus, ne surgit plus en bannière et descend dans « Silencieuses ».\n" +
+                            "2. Paramètres › Notifications : masquez les notifications silencieuses dans la barre d’état et sur l’écran verrouillé, si Nothing OS le propose.\n" +
+                            "Rien n’est supprimé : l’original reste accessible en bas du volet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ArsenicColors.Grey,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                    )
+                    PillButton("Rendre $label silencieux", { vm.openSourceNotificationSettings(pkg) }, Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    PillButton("Son et vibration de la copie", { vm.openMirrorChannelSettings(pkg) }, Modifier.fillMaxWidth(), primary = false)
+                }
+            }
+        }
+
         SectionLabel("Écran de verrouillage")
         ArsenicCard {
             ToggleRow(

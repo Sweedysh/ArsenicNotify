@@ -7,5 +7,7 @@
     <string name="channel_group_mirrors">Notifications personnalisées</string>
     <string name="channel_mirror_name">Miroir · %1$s</string>
     <string name="channel_mirror_desc">Copie personnalisée des notifications de %1$s. L’original n’est jamais supprimé en v0.1.0.</string>
+    <string name="channel_alert_name">Alerte · %1$s</string>
+    <string name="channel_alert_desc">Copie personnalisée de %1$s qui sonne, vibre et s’affiche en bannière, à la place de l’original réglé sur Silencieux.</string>
     <string name="public_text">Nouvelle notification</string>
 </resources>

@@ -155,14 +155,25 @@ Ce qu'Arsenic ne recopie pas, volontairement :
    - son **icône** est la photo du contact trouvée dans la notification d'origine. Elle est cherchée dans cet ordre : avatar de l'expéditeur du `MessagingStyle`, grande icône, icône de conversation, liste de personnes.
    - Le système enregistre les raccourcis sur le disque. Arsenic **supprime donc ce raccourci dès que la copie disparaît**, et purge au redémarrage du service les raccourcis devenus orphelins.
 1. **Variante C, style conversation.** Depuis Android 11, une notification `MessagingStyle` liée à un **raccourci longue durée** est affichée comme une conversation : l'icône principale est alors celle du raccourci, publié par Arsenic avec le glyphe sur fond noir. C'est la piste la plus prometteuse pour obtenir un logo monochrome **en grand** sur l'écran verrouillé. Les raccourcis portent le **nom de l'application** (« Messenger »), jamais celui d'un contact, car le système les enregistre sur le disque.
-2. **Masquer l'original uniquement sur l'écran verrouillé**, par un réglage de l'utilisateur et sans rien supprimer :
+2. **Confier les alertes à la copie (v0.1.2, recommandé)** :
+   - l'utilisateur règle l'app d'origine sur **« Silencieux »** dans les paramètres Android. L'original ne sonne plus, ne s'affiche plus en bannière, descend dans la section « Silencieuses » et peut être masqué de la barre d'état et de l'écran verrouillé par les réglages système ;
+   - la copie est publiée sur un canal **« Alerte · <app> »** d'importance haute : son, vibration et bannière, avec le glyphe ;
+   - chaque nouveau message reçu réalerte (les messageries mettent à jour la même notification), sauf si l'app d'origine demande une alerte unique ou si le dernier message vient de l'utilisateur.
+   Rien n'est supprimé : l'original reste accessible en bas du volet.
+3. **Masquer l'original uniquement sur l'écran verrouillé**, par un réglage de l'utilisateur et sans rien supprimer :
    - Dans *Paramètres › Notifications › Messenger › (catégorie) › Écran de verrouillage*, choisir « Ne pas afficher », si Nothing OS propose cette option.
    - Dans le profil Arsenic de Messenger, désactiver « Respecter la visibilité d'origine » et activer « Copie automatique ».
    - Résultat attendu : dans le volet, l'original et la copie sont visibles ; sur l'écran verrouillé, seule la copie monochrome apparaît.
-3. **Sécurité de l'écran de verrouillage : rien n'est contourné.**
+4. **Sécurité de l'écran de verrouillage : rien n'est contourné.**
    - Une copie n'est jamais **plus visible** que ce que l'application d'origine a déclaré : si elle dit `SECRET`, la copie reste `SECRET` (`LockscreenPolicy`, testé).
    - Les réglages système globaux restent appliqués par Android à la copie : « masquer le contenu sensible » utilise sa version publique (« Messenger — Nouvelle notification »), et « ne pas afficher de notifications » la masque.
    - Chaque application source a son **propre canal « Miroir · <app> »**, réglable dans les paramètres système.
+
+## 6 bis. Widgets, thème du système
+
+- **Un widget ne peut pas modifier les notifications** : il s'affiche sur l'écran d'accueil et n'a aucune prise sur les bannières, le volet ou l'écran verrouillé.
+- Arsenic pourrait proposer un widget « fil de notifications » monochrome (matrice de points) sur l'écran d'accueil. Ce serait un complément, pas un remplacement.
+- Le seul réglage système qui décolore tout est le **mode niveaux de gris** (Accessibilité › Correction des couleurs). Il supprime aussi le rouge du thème.
 
 ## 7. Superpositions graphiques
 

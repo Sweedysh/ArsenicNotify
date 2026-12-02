@@ -148,7 +148,7 @@ class MirrorEngine(
             return false
         }
         val notification = try {
-            build(sbn, ranking, profile, alertOnce = decision == MirrorRegistry.Decision.UPDATE, mirrorId = r.id)
+            build(sbn, ranking, profile, alertOnce = alertOnlyOnce(sbn, profile, decision), mirrorId = r.id)
         } catch (t: Throwable) {
             registry.forget(sbn.key)
             diag.log(DiagType.ERROR, pkg, detail = "construction : ${t.javaClass.simpleName}")
@@ -167,6 +167,24 @@ class MirrorEngine(
             diag.log(DiagType.ERROR, pkg, detail = "publication : ${t.javaClass.simpleName}")
             false
         }
+    }
+
+    /**
+     * Faut-il éviter de sonner à nouveau ?
+     *  - copie discrète : une mise à jour ne réalerte jamais ;
+     *  - copie qui prend le relais des alertes : un NOUVEAU message reçu réalerte (les messageries
+     *    mettent souvent à jour la même notification), sauf si l'app d'origine a demandé une alerte
+     *    unique, ou si le dernier message vient de l'utilisateur (réponse envoyée).
+     */
+    private fun alertOnlyOnce(sbn: StatusBarNotification, profile: AppProfile, decision: MirrorRegistry.Decision): Boolean {
+        if (decision != MirrorRegistry.Decision.UPDATE) return false
+        if (!profile.copyAlerts) return true
+        val n = sbn.notification
+        if (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0) return true
+        val messaging = runCatching { NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n) }.getOrNull()
+        val last = messaging?.messages?.lastOrNull() ?: return false
+        val fromUser = last.person == null || (last.person?.key != null && last.person?.key == messaging.user.key)
+        return fromUser
     }
 
     /** L'original a disparu : on retire la copie (cohérence, aucun message fantôme). */
@@ -232,7 +250,7 @@ class MirrorEngine(
         val orig = sbn.notification
         val ex = orig.extras
         val label = label(pkg)
-        val channelId = channels.ensureMirrorChannel(pkg, label)
+        val channelId = channels.ensureFor(pkg, label, alerting = profile.copyAlerts)
         val mask = safeMask(profile)
         val small = smallIcon(mask)
         val visibility = LockscreenPolicy.effective(
