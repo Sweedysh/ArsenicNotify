@@ -43,6 +43,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val events = g.diagnostics.events
     val counters = g.diagnostics.counters
     val liveMetas = g.live.metas
+    val paused = g.profiles.paused
 
     private val _permissions = MutableStateFlow(Permissions())
     val permissions: StateFlow<Permissions> = _permissions.asStateFlow()
@@ -91,6 +92,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             g.iconStore.delete(pkg)
             g.icons.invalidate()
             _iconVersion.value++
+        }
+    }
+
+    fun setPaused(value: Boolean) {
+        viewModelScope.launch { g.profiles.setPaused(value) }
+    }
+
+    /** Toutes les apps reviennent aux réglages de base (les icônes importées sont conservées). */
+    fun resetAllProfiles() {
+        viewModelScope.launch {
+            g.profiles.resetAll()
+            g.icons.invalidate()
+            _iconVersion.value++
+            _message.value = "Toutes les apps utilisent les réglages de base."
+        }
+    }
+
+    /** Android 13+ : propose d'ajouter la tuile Arsenic aux réglages rapides. */
+    fun requestAddTile() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+            _message.value = "Ajoutez la tuile « Arsenic » via le crayon des réglages rapides."
+            return
+        }
+        val sbm = ctx.getSystemService(android.app.StatusBarManager::class.java)
+        sbm.requestAddTileService(
+            android.content.ComponentName(ctx, com.arsenic.notify.notify.ArsenicTileService::class.java),
+            "Arsenic",
+            android.graphics.drawable.Icon.createWithResource(ctx, com.arsenic.notify.R.drawable.ic_stat_arsenic),
+            ctx.mainExecutor,
+        ) { result ->
+            _message.value = when (result) {
+                android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> "Tuile Arsenic ajoutée aux réglages rapides."
+                android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> "La tuile Arsenic est déjà présente."
+                else -> "Tuile non ajoutée. Vous pouvez l’ajouter via le crayon des réglages rapides."
+            }
         }
     }
 

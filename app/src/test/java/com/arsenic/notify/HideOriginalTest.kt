@@ -61,6 +61,21 @@ class HideOriginalTest {
         return StatusBarNotification(pkg, pkg, id, null, 10_123, 0, 0, b.build(), Process.myUserHandle(), 1_000L)
     }
 
+    @Test
+    fun pauseStopsEverything() = runBlocking {
+        val g = app.graph
+        g.profiles.setPaused(true)
+        while (!g.profiles.paused.value) Thread.sleep(10)
+        val child = sbn(5, "En pause")
+        val hider = FakeHider(mutableListOf(child))
+        g.processor.hider = hider
+        g.processor.onPosted(child, RankingInfo.EMPTY)
+        assertTrue(hider.hiddenKeys.isEmpty())
+        assertTrue(copies().isEmpty())
+        g.profiles.setPaused(false)
+        g.processor.hider = null
+    }
+
     private fun copies(): List<Notification> =
         shadowOf(nm).allNotifications.filter { it.extras.getBoolean(MirrorEngine.EXTRA_IS_MIRROR) }
 
@@ -92,6 +107,8 @@ class HideOriginalTest {
     @Test
     fun withoutHideModeNothingIsHiddenAndRemovalFollowsOriginal() = runBlocking {
         val g = app.graph
+        g.profiles.update(pkg) { it.copy(hideOriginal = false) }
+        while (g.profiles.profileFor(pkg).hideOriginal) Thread.sleep(10)
         val child = sbn(3, "Coucou")
         val hider = FakeHider(mutableListOf(child))
         g.processor.hider = hider

@@ -3,6 +3,7 @@ package com.arsenic.notify.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -45,6 +46,26 @@ class ProfileRepository(context: Context, scope: CoroutineScope) {
         .onEach { loaded.complete(Unit) }
         .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
+    /** Pause globale d'Arsenic (tuile des réglages rapides) : plus aucune copie ni masquage. */
+    val paused: StateFlow<Boolean> = store.data
+        .catch { emit(emptyPreferences()) }
+        .map { it[PAUSED] ?: false }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
+    suspend fun setPaused(value: Boolean) {
+        store.edit { it[PAUSED] = value }
+    }
+
+    /** Remet toutes les apps aux réglages de base (supprime les profils personnalisés). */
+    suspend fun resetAll() {
+        store.edit { prefs ->
+            prefs.asMap().keys.filter { it.name.startsWith(PREFIX) }.forEach {
+                @Suppress("UNCHECKED_CAST")
+                prefs.remove(it as Preferences.Key<Any>)
+            }
+        }
+    }
+
     /** Attend la première lecture du disque (utile au démarrage à froid du service). */
     suspend fun awaitLoaded() = loaded.await()
 
@@ -67,5 +88,6 @@ class ProfileRepository(context: Context, scope: CoroutineScope) {
 
     private companion object {
         const val PREFIX = "profile:"
+        val PAUSED = booleanPreferencesKey("global:paused")
     }
 }

@@ -164,6 +164,7 @@ Ce qu'Arsenic ne recopie pas, volontairement :
    - Dans *Paramètres › Notifications › Messenger › (catégorie) › Écran de verrouillage*, choisir « Ne pas afficher », si Nothing OS propose cette option.
    - Dans le profil Arsenic de Messenger, désactiver « Respecter la visibilité d'origine » et activer « Copie automatique ».
    - Résultat attendu : dans le volet, l'original et la copie sont visibles ; sur l'écran verrouillé, seule la copie monochrome apparaît.
+3 bis. **Niveau des copies (v0.3.0)** : calqué sur l'importance du canal d'origine (`Ranking.getImportance()`). Silencieuse → canal « Discrète » ; normale → canal « Son » ; haute → canal « Alerte » (bannière). Aucune app ne devient plus bruyante qu'à l'origine.
 4. **Sécurité de l'écran de verrouillage : rien n'est contourné.**
    - Une copie n'est jamais **plus visible** que ce que l'application d'origine a déclaré : si elle dit `SECRET`, la copie reste `SECRET` (`LockscreenPolicy`, testé).
    - Les réglages système globaux restent appliqués par Android à la copie : « masquer le contenu sensible » utilise sa version publique (« Messenger — Nouvelle notification »), et « ne pas afficher de notifications » la masque.

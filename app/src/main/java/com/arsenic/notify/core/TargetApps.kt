@@ -43,5 +43,17 @@ object TargetApps {
 
     fun isMessaging(pkg: String): Boolean = pkg in messagingApps
 
+    /** Apps système jamais prises en charge d'office (appels, alarmes, services Google, interface). */
+    private val systemExact = setOf(
+        "android", "com.google.android.gms", "com.google.android.gsf", "com.google.android.dialer",
+        "com.google.android.deskclock", "com.google.android.apps.wellbeing", "com.google.android.as",
+        "com.google.android.permissioncontroller", "com.google.android.setupwizard",
+        "com.google.android.apps.safetyhub", "com.google.android.apps.turbo",
+    )
+    private val systemPrefixes = listOf("com.android.", "com.nothing.systemui", "com.qualcomm.", "com.mediatek.")
+
+    fun isSupportedByDefault(pkg: String): Boolean =
+        pkg !in systemExact && systemPrefixes.none { pkg.startsWith(it) }
+
     fun defaultConversationStyle(pkg: String): Boolean = isMessaging(pkg)
 }

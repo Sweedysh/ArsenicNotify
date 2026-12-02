@@ -40,7 +40,7 @@ object ArsenicPalette {
     const val GREY: Int = 0xFF7A7A7A.toInt()
     const val DARK_RED: Int = 0xFF8E0F15.toInt()
 
-    val choices: List<Int> = listOf(WHITE, LIGHT_GREY, GREY, RED, DARK_RED)
+    val choices: List<Int> = listOf(LIGHT_GREY, WHITE, GREY, RED, DARK_RED)
 }
 
 /**
@@ -58,7 +58,7 @@ data class AppProfile(
     val importMode: ImportMode = ImportMode.AUTO,
     val invert: Boolean = false,
     val style: RenderStyle = RenderStyle.SOLID,
-    val color: Int = ArsenicPalette.WHITE,
+    val color: Int = ArsenicPalette.LIGHT_GREY,
     /** Remplissage du glyphe dans son cadre (0.5 à 1.0). La taille d'affichage est imposée par le système. */
     val scale: Float = DEFAULT_SCALE,
     /** Android 17 : demande l'affichage de la petite icône au lieu de l'icône du lanceur. */
@@ -91,17 +91,23 @@ data class AppProfile(
         const val MAX_SCALE = 1.0f
 
         /**
-         * Réglages de base. Pour les messageries : copie automatique en style conversation,
-         * photo de l'expéditeur en grand et logo monochrome de l'app en petit badge, en blanc.
+         * Réglages de base (choisis par l'utilisateur) :
+         *  - toutes les apps sont prises en charge, sauf les apps système ;
+         *  - l'original est masqué et la copie prend le relais des alertes (au même niveau) ;
+         *  - messageries : style conversation, photo de l'expéditeur en grand, logo monochrome
+         *    de l'app en petit badge ; sans photo, le logo de l'app ;
+         *  - couleur gris clair, style plein.
          */
         fun defaultFor(pkg: String): AppProfile {
-            val messaging = TargetApps.isMessaging(pkg)
+            val supported = TargetApps.isSupportedByDefault(pkg)
             return AppProfile(
                 packageName = pkg,
-                enabled = messaging,
-                autoMirror = messaging,
+                enabled = supported,
+                autoMirror = supported,
+                hideOriginal = supported,
+                copyAlerts = supported,
                 glyph = TargetApps.defaultGlyph(pkg),
-                conversationStyle = messaging,
+                conversationStyle = TargetApps.isMessaging(pkg),
             )
         }
     }

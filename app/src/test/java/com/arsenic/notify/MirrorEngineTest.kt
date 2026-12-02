@@ -66,7 +66,10 @@ class MirrorEngineTest {
     }
 
     private fun profile(mode: AvatarMode = AvatarMode.CONTACT) =
-        AppProfile.defaultFor(pkg).copy(enabled = true, autoMirror = true, conversationStyle = true, avatarMode = mode)
+        AppProfile.defaultFor(pkg).copy(
+            enabled = true, autoMirror = true, conversationStyle = true, avatarMode = mode,
+            copyAlerts = false, hideOriginal = false,
+        )
 
     private fun copies(): List<Notification> =
         shadowOf(nm).allNotifications.filter { it.extras.getBoolean(MirrorEngine.EXTRA_IS_MIRROR) }
@@ -214,6 +217,46 @@ class MirrorEngineTest {
         val identity = app.graph.resolver.resolve(sbn, ranking, NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n), "Instagram")
         assertEquals("grande icône", identity.avatarSource)
         assertNotNull(identity.avatar)
+    }
+
+    @Test
+    fun callsAlarmsAndFullScreenNotificationsAreNeverCopied() {
+        fun withCategory(category: String?, fullScreen: Boolean = false): StatusBarNotification {
+            val b = NotificationCompat.Builder(app, "x")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Titre").setContentText("Texte").setCategory(category)
+            if (fullScreen) {
+                val pi = android.app.PendingIntent.getActivity(app, 0, android.content.Intent(app, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
+                b.setFullScreenIntent(pi, true)
+            }
+            @Suppress("DEPRECATION")
+            return StatusBarNotification(pkg, pkg, 30, category, 10_123, 0, 0, b.build(), Process.myUserHandle(), 1_000L)
+        }
+        val m = app.graph.mirror
+        assertNotNull(m.skipReason(withCategory(Notification.CATEGORY_CALL)))
+        assertNotNull(m.skipReason(withCategory(Notification.CATEGORY_ALARM)))
+        assertNotNull(m.skipReason(withCategory(Notification.CATEGORY_STOPWATCH)))
+        assertNotNull(m.skipReason(withCategory(Notification.CATEGORY_NAVIGATION)))
+        assertNotNull(m.skipReason(withCategory(Notification.CATEGORY_MESSAGE, fullScreen = true)))
+        assertEquals(null, m.skipReason(withCategory(Notification.CATEGORY_MESSAGE)))
+    }
+
+    @Test
+    fun silentOriginalGivesSilentCopyEvenWhenCopyAlerts() {
+        val ranking = RankingInfo.EMPTY.copy(importance = NotificationManager.IMPORTANCE_LOW)
+        assertTrue(app.graph.mirror.mirror(instagramLike(), ranking, profile().copy(copyAlerts = true), MirrorEngine.Origin.AUTO))
+        val copy = copies().single()
+        assertEquals(com.arsenic.notify.notify.ChannelManager.quietChannelId(pkg), copy.channelId)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, nm.getNotificationChannel(copy.channelId).importance)
+    }
+
+    @Test
+    fun normalOriginalGivesSoundWithoutBanner() {
+        val ranking = RankingInfo.EMPTY.copy(importance = NotificationManager.IMPORTANCE_DEFAULT)
+        app.graph.mirror.mirror(instagramLike(), ranking, profile().copy(copyAlerts = true), MirrorEngine.Origin.AUTO)
+        val ch = nm.getNotificationChannel(copies().single().channelId)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, ch.importance)
+        assertNotNull(ch.sound)
     }
 
     private fun g() = app.graph

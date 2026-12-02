@@ -39,6 +39,7 @@ import com.arsenic.notify.ui.components.PillButton
 import com.arsenic.notify.ui.components.PulseDot
 import com.arsenic.notify.ui.components.SectionLabel
 import com.arsenic.notify.ui.components.StatusLine
+import com.arsenic.notify.ui.components.ToggleRow
 import com.arsenic.notify.ui.theme.ArsenicColors
 import com.arsenic.notify.util.Perms
 
@@ -50,9 +51,10 @@ fun DashboardScreen(vm: MainViewModel, onOpenLab: () -> Unit, onOpenApps: () -> 
     val profiles by vm.profiles.collectAsStateWithLifecycle()
     val metas by vm.liveMetas.collectAsStateWithLifecycle()
     val events by vm.events.collectAsStateWithLifecycle()
+    val paused by vm.paused.collectAsStateWithLifecycle()
 
     val postLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshPermissions() }
-    val ready = perms.listenerAccess && connected && perms.postGranted
+    val ready = perms.listenerAccess && connected && perms.postGranted && !paused
 
     Column(
         Modifier
@@ -73,7 +75,7 @@ fun DashboardScreen(vm: MainViewModel, onOpenLab: () -> Unit, onOpenApps: () -> 
                 }
             }
             Row(Modifier.align(Alignment.TopEnd).padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (ready) "ACTIF" else "INACTIF", style = MaterialTheme.typography.labelMedium, color = if (ready) ArsenicColors.White else ArsenicColors.Red)
+                Text(if (paused) "EN PAUSE" else if (ready) "ACTIF" else "INACTIF", style = MaterialTheme.typography.labelMedium, color = if (ready) ArsenicColors.White else ArsenicColors.Red)
                 PulseDot(active = ready)
             }
         }
@@ -119,6 +121,18 @@ fun DashboardScreen(vm: MainViewModel, onOpenLab: () -> Unit, onOpenApps: () -> 
                     Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
             }
+        }
+
+        SectionLabel("Remplacement des notifications")
+        ArsenicCard(highlight = paused) {
+            ToggleRow(
+                "Arsenic actif",
+                if (paused) "En pause : aucune notification n’est recopiée ni masquée."
+                else "Les notifications des apps prises en charge sont remplacées par les copies Arsenic.",
+                !paused,
+                { on -> vm.setPaused(!on) },
+            )
+            PillButton("Ajouter la tuile aux réglages rapides", vm::requestAddTile, Modifier.fillMaxWidth().padding(top = 8.dp), primary = false)
         }
 
         SectionLabel("Écran de verrouillage")

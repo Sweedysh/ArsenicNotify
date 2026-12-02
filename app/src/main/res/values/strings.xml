@@ -6,8 +6,15 @@
     <string name="channel_lab_desc">Notifications de test générées depuis l’écran Labo.</string>
     <string name="channel_group_mirrors">Notifications personnalisées</string>
     <string name="channel_mirror_name">Miroir · %1$s</string>
-    <string name="channel_mirror_desc">Copie personnalisée des notifications de %1$s. L’original n’est jamais supprimé en v0.1.0.</string>
+    <string name="channel_mirror_desc">Copie personnalisée des notifications de %1$s. L’original est masqué si l’option est activée pour cette app.</string>
     <string name="channel_alert_name">Alerte · %1$s</string>
     <string name="channel_alert_desc">Copie personnalisée de %1$s qui sonne, vibre et s’affiche en bannière, à la place de l’original réglé sur Silencieux.</string>
+    <string name="channel_quiet_name">Discrète · %1$s</string>
+    <string name="channel_quiet_desc">Copies de %1$s dont l’original est silencieux : elles restent silencieuses.</string>
+    <string name="channel_sound_name">Son · %1$s</string>
+    <string name="channel_sound_desc">Copies de %1$s qui sonnent et vibrent, sans bannière, comme l’original.</string>
+    <string name="tile_label">Arsenic</string>
+    <string name="tile_active">Actif</string>
+    <string name="tile_paused">En pause</string>
     <string name="public_text">Nouvelle notification</string>
 </resources>

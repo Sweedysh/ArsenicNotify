@@ -16,6 +16,7 @@ import androidx.core.os.BundleCompat
 import com.arsenic.notify.R
 import com.arsenic.notify.core.AppProfile
 import com.arsenic.notify.core.AvatarMode
+import com.arsenic.notify.core.CopyLevel
 import com.arsenic.notify.core.LargeIconMode
 import com.arsenic.notify.core.LockscreenPolicy
 import com.arsenic.notify.core.MirrorRegistry
@@ -66,6 +67,14 @@ class MirrorEngine(
         const val EXTRA_PREFER_SMALL_ICON = "android.app.preferSmallIcon"
 
         private const val ATTACHMENT_PLACEHOLDER = "📎"
+
+        /** Jamais recopiées ni masquées : appels, alarmes, minuteurs, navigation, médias, système. */
+        val EXCLUDED_CATEGORIES = setOf(
+            Notification.CATEGORY_CALL, Notification.CATEGORY_ALARM, Notification.CATEGORY_STOPWATCH,
+            Notification.CATEGORY_NAVIGATION, Notification.CATEGORY_TRANSPORT, Notification.CATEGORY_PROGRESS,
+            Notification.CATEGORY_SERVICE, Notification.CATEGORY_SYSTEM, Notification.CATEGORY_LOCATION_SHARING,
+            Notification.CATEGORY_WORKOUT,
+        )
     }
 
     enum class Origin { AUTO, LAB }
@@ -104,6 +113,11 @@ class MirrorEngine(
             n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0 -> "service de premier plan"
             n.flags and Notification.FLAG_ONGOING_EVENT != 0 -> "notification persistante"
             e.getString(Notification.EXTRA_TEMPLATE)?.endsWith("MediaStyle") == true -> "lecteur multimédia"
+            e.getString(Notification.EXTRA_TEMPLATE)?.endsWith("CallStyle") == true -> "appel"
+            n.category in EXCLUDED_CATEGORIES -> "catégorie protégée (${n.category})"
+            n.fullScreenIntent != null -> "notification plein écran (appel, alarme)"
+            n.flags and Notification.FLAG_INSISTENT != 0 -> "alerte insistante"
+            n.flags and Notification.FLAG_NO_CLEAR != 0 -> "notification non effaçable"
             e.getCharSequence(Notification.EXTRA_TITLE).isNullOrEmpty() &&
                 e.getCharSequence(Notification.EXTRA_TEXT).isNullOrEmpty() &&
                 messageCount(n) == 0 -> "notification sans texte"
@@ -251,7 +265,7 @@ class MirrorEngine(
         val orig = sbn.notification
         val ex = orig.extras
         val label = label(pkg)
-        val channelId = channels.ensureFor(pkg, label, alerting = profile.copyAlerts)
+        val channelId = channels.ensureFor(pkg, label, CopyLevel.decide(ranking.importance, profile.copyAlerts))
         val mask = safeMask(profile)
         val small = smallIcon(mask)
         val visibility = LockscreenPolicy.effective(

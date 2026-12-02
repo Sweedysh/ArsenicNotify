@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -50,10 +52,39 @@ fun AppsScreen(vm: MainViewModel, onOpenApp: (String) -> Unit) {
         DotMatrixText("APPS", dot = 4.dp)
         Spacer(Modifier.padding(top = 6.dp))
         Text(
-            "Activez la personnalisation par application. Touchez une app pour régler son icône, sa couleur et la copie automatique.",
+            "Toutes les apps sont prises en charge par défaut (sauf le système). Touchez une app pour régler son icône, sa couleur et le remplacement.",
             style = MaterialTheme.typography.bodySmall,
             color = ArsenicColors.Grey,
         )
+        var confirmReset by remember { mutableStateOf(false) }
+        Text(
+            "RÉGLAGES DE BASE POUR TOUTES LES APPS",
+            style = MaterialTheme.typography.labelMedium,
+            color = ArsenicColors.Red,
+            modifier = Modifier
+                .padding(top = 10.dp)
+                .clickable { confirmReset = true }
+                .padding(vertical = 6.dp),
+        )
+        if (confirmReset) {
+            AlertDialog(
+                onDismissRequest = { confirmReset = false },
+                containerColor = ArsenicColors.CardHigh,
+                title = { Text("Réglages de base") },
+                text = {
+                    Text(
+                        "Toutes les apps reviennent aux réglages de base : original masqué, la copie prend le relais des alertes, " +
+                            "photo du contact pour les messageries, gris clair. Vos réglages personnalisés seront perdus.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { confirmReset = false; vm.resetAllProfiles() }) { Text("APPLIQUER", color = ArsenicColors.Red) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmReset = false }) { Text("ANNULER", color = ArsenicColors.Grey) }
+                },
+            )
+        }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },

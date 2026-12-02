@@ -1,4 +1,4 @@
-# Arsenic Notify — v0.2.0 (prototype)
+# Arsenic Notify — v0.3.0 (prototype)
 
 Personnalisation **locale et privée** de l'apparence des notifications Android, **sans root**. Le prototype est conçu pour un Nothing Phone sous Nothing OS 5.0 (Android 17), avec une identité noir, blanc et rouge en matrice de points.
 
@@ -24,6 +24,15 @@ L'analyse complète, avec ses sources, se trouve dans **[docs/FAISABILITE.md](do
 ## Premiers résultats sur Nothing OS 5.0
 
 Sur le téléphone, avec Instagram, **Nothing OS respecte la petite icône** : la copie s'affiche avec le glyphe monochrome, aussi bien dans le volet (badge de conversation) que sur l'écran verrouillé. Seul l'original reste coloré. Détails dans [docs/FAISABILITE.md § 0](docs/FAISABILITE.md).
+
+**v0.3.0 — réglages choisis par l'utilisateur** :
+- **Toutes les apps** sont prises en charge d'office, messageries en priorité. Les apps système ne le sont pas.
+- **L'original est masqué** et **la copie prend le relais des alertes**, au même niveau que l'original : une notification silencieuse reste silencieuse, une normale sonne, une bannière reste une bannière.
+- **Jamais recopiés ni masqués** : appels, alarmes, minuteurs, navigation, musique et médias, notifications plein écran, insistantes ou non effaçables, notifications système.
+- **Messageries** : photo de l'expéditeur en grand, logo monochrome de l'app en petit badge. Sans photo, c'est le logo de l'app qui s'affiche. Couleur **gris clair**, style plein.
+- **Tuile « Arsenic »** dans les réglages rapides pour mettre en pause ou réactiver. Bouton « Réglages de base pour toutes les apps » dans l'onglet APPS.
+- **Version optimisée** : APK release signé (environ 3 Mo), voir [signing/README.md](signing/README.md).
+- Licence **MIT**.
 
 **v0.2.0 — remplacement** :
 - **Réglages de base** pour les messageries (Instagram, Messenger, WhatsApp, Discord, Telegram, Signal, Snapchat, Messages) : copie automatique en style conversation, **photo de l'expéditeur en grand**, **logo monochrome de l'app en petit badge**, couleur **blanche**.
@@ -133,18 +142,24 @@ Prérequis : **JDK 17** et **Android SDK 36**. Android Studio récent (2025.1.3 
 # Ou en ligne de commande :
 export ANDROID_HOME=/chemin/vers/Android/Sdk     # ou un fichier local.properties avec sdk.dir=…
 ./gradlew assembleDebug            # → app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest        # 25 tests unitaires + 13 tests du moteur de copie et du masquage + 2 tests d'interface (Robolectric)
+./gradlew testDebugUnitTest        # 45 tests : logique pure + moteur de copie, masquage, pause (Robolectric) + interface
                                    #   captures → app/build/outputs/roborazzi/
 ./gradlew lintDebug                # analyse statique
-./gradlew assembleRelease          # APK minifié (R8), à signer avec votre clé
+./gradlew assembleRelease          # APK optimisé (R8), signé si keystore.properties existe (voir signing/README.md)
 ```
 
 ## Installation
 
-APK de débogage fourni : `dist/ArsenicNotify-0.2.0-debug.apk`, signé avec une clé de débogage. Il s'installe par-dessus une version précédente en conservant les réglages. Pour un usage quotidien, préférez une version release signée avec votre propre clé : voir [docs/SECURITE.md](docs/SECURITE.md).
+| Fichier | Usage |
+|---|---|
+| `dist/ArsenicNotify-0.3.0.apk` | **Version optimisée (recommandée)** : environ 3 Mo, minifiée, non débogable, signée avec la clé du projet |
+| `dist/ArsenicNotify-0.3.0-debug.apk` | Version de secours (débogage) |
+
+⚠️ Les deux versions sont signées avec des clés différentes. Pour passer de la version de débogage à la version optimisée, **désinstallez d'abord** Arsenic Notify (réglages et accès aux notifications à refaire). Les mises à jour suivantes de la version optimisée s'installeront ensuite par-dessus.
 
 ```bash
-adb install -r dist/ArsenicNotify-0.2.0-debug.apk
+adb uninstall com.arsenic.notify
+adb install dist/ArsenicNotify-0.3.0.apk
 ```
 
 Vous pouvez aussi copier l'APK sur le téléphone et l'ouvrir. Dans ce cas, Android 13+ exige d'**autoriser les paramètres restreints** avant d'accorder l'accès aux notifications : *Fiche de l'app › ⋮ › Autoriser les paramètres restreints*. L'onglet ÉTAT y mène directement.
@@ -179,3 +194,7 @@ Voir **[docs/LIMITATIONS.md](docs/LIMITATIONS.md)**. Les principales :
   - profils exportables (fichier local) ;
   - règles par canal et par conversation ;
   - modules Gradle séparés (`core`, `icons`, `notify`).
+
+## Licence
+
+MIT — voir [LICENSE](LICENSE).

@@ -13,3 +13,8 @@
 
 # Archive des sources (redondante avec le dépôt)
 /dist/*.zip
+
+# Signature : clé en clair et mots de passe JAMAIS dans le dépôt
+keystore.properties
+*.p12
+*.jks

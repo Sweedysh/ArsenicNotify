@@ -57,6 +57,8 @@ class ArsenicListenerService : NotificationListenerService(), NotificationProces
         if (sbn.packageName == packageName) return
         // Cloisonnement : jamais de notification d'un autre profil (profil professionnel, autre utilisateur).
         if (!isSameProfile(sbn)) return
+        // Arsenic en pause (tuile des réglages rapides) : rien n'est recopié ni masqué.
+        if (graph.profiles.paused.value) return
         // Filtre rapide (pas d'allocation) pour les apps non concernées.
         if (!graph.profiles.isObserved(sbn.packageName) && !graph.mirror.registry.contains(sbn.key)) return
         val ranking = RankingInfo.from(rankingMap, sbn.key)

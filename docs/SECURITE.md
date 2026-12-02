@@ -33,7 +33,7 @@ Audit fait avant la publication du dépôt (décembre 2026) : dépôt, applicati
 
 ### Risques résiduels (acceptés pour un prototype)
 
-1. **APK de débogage** (`dist/*-debug.apk`) : il est *debuggable*. Une personne ayant un accès ADB à votre téléphone déverrouillé (débogage USB activé) pourrait inspecter la mémoire de l'app. → Pour un usage quotidien, compilez une **version release signée avec votre propre clé** (Android Studio › *Build › Generate Signed App Bundle / APK*) et désactivez le débogage USB quand vous ne l'utilisez pas.
+1. **APK de débogage** (`dist/*-debug.apk`, version de secours) : il est *debuggable*. Préférez la **version optimisée** (`dist/ArsenicNotify-<version>.apk`) : non débogable, minifiée, signée avec la clé du projet. Cette clé est stockée **chiffrée** (AES-256, PBKDF2 600 000 itérations) dans `signing/`, et la phrase secrète n'est jamais dans le dépôt.
 2. **Accès aux notifications** : c'est une permission puissante par nature. Arsenic n'en fait rien d'autre que ce qui est décrit, et le code est public pour le vérifier.
 3. **Raccourcis de conversation** : pendant qu'une copie est affichée, le nom et la photo du contact sont conservés par le système, comme pour l'app d'origine. Ils sont aussi visibles dans l'appui long sur l'icône d'Arsenic et, selon le lanceur, dans sa recherche.
 4. **Historique des notifications** d'Android, s'il est activé par l'utilisateur : il enregistre aussi les copies.

@@ -31,6 +31,7 @@ class NotificationProcessor(
 
     suspend fun onPosted(sbn: StatusBarNotification, ranking: RankingInfo) {
         profiles.awaitLoaded()
+        if (profiles.paused.value) return
         val pkg = sbn.packageName
         val followed = mirror.registry.contains(sbn.key)
         if (!profiles.isObserved(pkg) && !followed) return
