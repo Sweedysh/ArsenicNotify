@@ -1,4 +1,4 @@
-# Arsenic Notify — v0.1.0 (prototype)
+# Arsenic Notify — v0.1.1 (prototype)
 
 Personnalisation **locale et privée** de l'apparence des notifications Android, **sans root**. Le prototype est conçu pour un Nothing Phone sous Nothing OS 5.0 (Android 17), avec une identité noir, blanc et rouge en matrice de points.
 
@@ -20,6 +20,16 @@ L'analyse complète, avec ses sources, se trouve dans **[docs/FAISABILITE.md](do
 - la republier avec notre apparence est **possible** ;
 - Android 17 fournit une API publique, `Notification.EXTRA_PREFER_SMALL_ICON`, pour demander la petite icône. Il faut mesurer si Nothing OS la respecte ;
 - le **style conversation** (raccourci avec icône personnalisée) est l'autre piste pour l'écran de verrouillage.
+
+## Premiers résultats sur Nothing OS 5.0
+
+Sur le téléphone, avec Instagram, **Nothing OS respecte la petite icône** : la copie s'affiche avec le glyphe monochrome, aussi bien dans le volet (badge de conversation) que sur l'écran verrouillé. Seul l'original reste coloré. Détails dans [docs/FAISABILITE.md § 0](docs/FAISABILITE.md).
+
+**Nouveautés de la v0.1.1** :
+- les copies de conversations reprennent le **nom et la photo du contact**, comme l'original, et seul le badge d'app devient monochrome. Le réglage « Photo du contact » permet de choisir entre la photo d'origine et le glyphe monochrome ;
+- le style conversation est activé par défaut pour les messageries courantes (Instagram, WhatsApp, Telegram, Signal…) ;
+- le Labo indique si la photo du contact est disponible dans la notification ;
+- tests d'intégration du moteur de copie.
 
 ## Ce que fait la v0.1.0
 
@@ -45,6 +55,7 @@ L'analyse complète, avec ses sources, se trouve dans **[docs/FAISABILITE.md](do
 - **Aucune permission INTERNET** : vérifié sur l'APK (`aapt2 dump permissions`). Le manifeste retire même `INTERNET` si une bibliothèque tentait de l'ajouter.
 - Aucun serveur, aucune télémétrie, aucune publicité, aucune sauvegarde cloud (`allowBackup=false`, règles d'extraction vides).
 - Le **contenu des messages n'est jamais écrit sur le disque** : il reste en mémoire vive (`LiveNotificationStore`, 64 entrées max), le temps de recréer la copie. Le journal ne garde qu'une empreinte de clé et des métadonnées de structure.
+- Le **nom et la photo du contact** sont confiés au système le temps que la copie est affichée (raccourci de conversation, comme le fait l'app d'origine), puis supprimés.
 - Sur le disque, seulement : les préférences d'apparence (DataStore) et les images importées (dossier privé de l'app).
 - **Batterie** : aucun minuteur, wakelock ni service de premier plan. Le service réagit aux seuls événements du système, et les apps non concernées sont écartées dès la première instruction. Les icônes sont calculées une fois puis mises en cache.
 
@@ -106,7 +117,7 @@ Prérequis : **JDK 17** et **Android SDK 36**. Android Studio récent (2025.1.3 
 # Ou en ligne de commande :
 export ANDROID_HOME=/chemin/vers/Android/Sdk     # ou un fichier local.properties avec sdk.dir=…
 ./gradlew assembleDebug            # → app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest        # 25 tests unitaires + 2 tests d'interface (Robolectric)
+./gradlew testDebugUnitTest        # 25 tests unitaires + 6 tests du moteur de copie + 2 tests d'interface (Robolectric)
                                    #   captures → app/build/outputs/roborazzi/
 ./gradlew lintDebug                # analyse statique
 ./gradlew assembleRelease          # APK minifié (R8), à signer avec votre clé
@@ -114,10 +125,10 @@ export ANDROID_HOME=/chemin/vers/Android/Sdk     # ou un fichier local.propertie
 
 ## Installation
 
-APK de débogage fourni : `dist/ArsenicNotify-0.1.0-debug.apk`, signé avec une clé de débogage.
+APK de débogage fourni : `dist/ArsenicNotify-0.1.1-debug.apk`, signé avec une clé de débogage. Il s'installe par-dessus la v0.1.0 en conservant les réglages.
 
 ```bash
-adb install -r dist/ArsenicNotify-0.1.0-debug.apk
+adb install -r dist/ArsenicNotify-0.1.1-debug.apk
 ```
 
 Vous pouvez aussi copier l'APK sur le téléphone et l'ouvrir. Dans ce cas, Android 13+ exige d'**autoriser les paramètres restreints** avant d'accorder l'accès aux notifications : *Fiche de l'app › ⋮ › Autoriser les paramètres restreints*. L'onglet ÉTAT y mène directement.

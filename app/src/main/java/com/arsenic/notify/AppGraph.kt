@@ -6,6 +6,7 @@ import com.arsenic.notify.data.ProfileRepository
 import com.arsenic.notify.diagnostics.DiagnosticsLog
 import com.arsenic.notify.icons.IconFactory
 import com.arsenic.notify.notify.ChannelManager
+import com.arsenic.notify.notify.ConversationResolver
 import com.arsenic.notify.notify.ConversationShortcuts
 import com.arsenic.notify.notify.LabNotifications
 import com.arsenic.notify.notify.LiveNotificationStore
@@ -33,7 +34,8 @@ class AppGraph(app: Application) {
     val live = LiveNotificationStore()
     val channels = ChannelManager(app)
     val shortcuts = ConversationShortcuts(app, icons)
-    val mirror = MirrorEngine(app, icons, channels, shortcuts, diagnostics)
+    val resolver = ConversationResolver(app)
+    val mirror = MirrorEngine(app, icons, channels, shortcuts, resolver, diagnostics)
     val processor = NotificationProcessor(profiles, live, diagnostics, mirror)
     val lab = LabNotifications(app, icons, shortcuts, mirror, live, profiles, diagnostics)
 }

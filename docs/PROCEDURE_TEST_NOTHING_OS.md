@@ -66,6 +66,8 @@ Refaites 1 à 3 avec **Discord** → **R18**.
 
 ## 6. Scénario cible : seule la copie sur l'écran verrouillé
 
+> Si l'app d'origine figure dans les **« Notifications Essential »** de Nothing OS, retirez-la de cette liste. Sinon, sa carte colorée reste en tête de l'écran verrouillé, et la copie peut y être réduite à une icône.
+
 1. **APPS › Messenger** :
    - activez **Personnalisation** et **Copie automatique** ;
    - laissez « Préférer la petite icône » activé ;
@@ -96,7 +98,7 @@ Dans **APPS › Messenger**, testez **Matrice de points**, les couleurs, **Impor
 | R1 | Icône de l'original dans le volet (Messenger) | |
 | R2 | Icône de l'original, écran verrouillé et AOD | |
 | R3 | Idem pour Discord | |
-| R4 | Style, actions, conversation (LABO) | |
+| R4 | Style, actions, conversation, photo du contact disponible (LABO) | |
 | R5 | Test A : icône dans le volet | |
 | R6 | Test B : glyphe respecté ? (**clé**) | |
 | R7 | Test C : icône de conversation | |

@@ -34,6 +34,12 @@ object TargetApps {
         else -> Glyph.DOT
     }
 
-    /** Les messageries profitent du style « conversation » (icône personnalisée en grand). */
-    fun defaultConversationStyle(pkg: String): Boolean = pkg == MESSENGER || pkg == DISCORD || pkg == MESSAGES
+    /** Messageries courantes : style « conversation » activé par défaut (photo et nom du contact). */
+    private val messagingApps = setOf(
+        MESSENGER, DISCORD, MESSAGES,
+        "com.instagram.android", "com.whatsapp", "org.telegram.messenger",
+        "org.thoughtcrime.securesms", "com.snapchat.android", "com.facebook.katana",
+    )
+
+    fun defaultConversationStyle(pkg: String): Boolean = pkg in messagingApps
 }

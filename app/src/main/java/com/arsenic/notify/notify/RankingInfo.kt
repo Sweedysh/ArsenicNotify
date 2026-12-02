@@ -13,6 +13,9 @@ data class RankingInfo(
     val importance: Int,
     val isConversation: Boolean,
     val channelId: String?,
+    /** Nom de la conversation selon le raccourci de l'app d'origine (mémoire vive uniquement). */
+    val conversationLabel: CharSequence? = null,
+    val conversationShortcutId: String? = null,
 ) {
     companion object {
         val EMPTY = RankingInfo(LockscreenPolicy.NO_OVERRIDE, -1000, false, null)
@@ -26,6 +29,8 @@ data class RankingInfo(
                 importance = r.importance,
                 isConversation = r.isConversation,
                 channelId = r.channel?.id,
+                conversationLabel = r.conversationShortcutInfo?.shortLabel,
+                conversationShortcutId = r.conversationShortcutInfo?.id,
             )
         }
     }

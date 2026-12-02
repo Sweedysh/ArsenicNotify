@@ -6,6 +6,20 @@
 
 ---
 
+## 0. Résultats mesurés sur l'appareil (Nothing OS 5.0, 1er décembre 2026)
+
+Premiers tests de la v0.1.0 sur le téléphone, avec Instagram :
+
+| Observation | Résultat |
+|---|---|
+| Copie en style conversation, volet ouvert : badge d'app | **Glyphe monochrome**, et non le logo coloré d'Instagram ni l'icône d'Arsenic. `EXTRA_PREFER_SMALL_ICON` est **respecté**. |
+| Copie sur l'écran verrouillé (contenu sensible masqué) | Carte « Instagram · Nouvelle notification » avec le **glyphe blanc sur pastille rouge**. Aucun logo coloré. |
+| Original sur l'écran verrouillé | Logo coloré du lanceur (comportement Android 17), mis en avant si l'app est dans les **« Notifications Essential »** de Nothing OS. |
+| Écran verrouillé avec une app « Essential » | Les autres notifications, dont la copie, sont réduites à de simples icônes, en monochrome. |
+| v0.1.0, style conversation | Photo du contact absente et titre « Instagram » : défaut corrigé en v0.1.1 (raccourci par conversation, photo retrouvée dans la notification). |
+
+➡️ L'objectif principal est atteint techniquement : une notification **sans logo coloré** peut apparaître sur l'écran verrouillé de Nothing OS 5.0. Il reste à masquer l'original **uniquement sur l'écran verrouillé** (§ 6) et, le cas échéant, à retirer l'app d'origine des « Notifications Essential ».
+
 ## 1. Résumé
 
 | Levier | Possible sans root ? | Effet réel attendu | Statut v0.1.0 |
@@ -14,8 +28,9 @@
 | Modifier la notification d'une autre app « sur place » | **Non** — aucune API | — | Impossible |
 | Republier une copie avec notre icône | **Oui** | Copie attribuée à *Arsenic Notify* | Implémenté (Labo + copie auto optionnelle) |
 | Garder « Ouvrir » et « Répondre » sur la copie | **Oui** — on réutilise les `PendingIntent` de l'app d'origine | Les actions arrivent dans l'app d'origine | Implémenté, **à valider sur l'appareil** |
-| Afficher **notre glyphe** au lieu de l'icône du lanceur (Android 17) | **Probable** — `Notification.EXTRA_PREFER_SMALL_ICON` (API publique 37) | Glyphe monochrome dans la carte | Variante B du Labo, **à valider** |
-| Imposer une **icône de conversation** personnalisée | **Oui** (Android 11+) — MessagingStyle + raccourci longue durée | Notre glyphe en grand, petit badge d'app | Variante C du Labo, **à valider** |
+| Afficher **notre glyphe** au lieu de l'icône du lanceur (Android 17) | **Oui** — `Notification.EXTRA_PREFER_SMALL_ICON` (API publique 37) | Glyphe monochrome dans la carte | **Confirmé sur Nothing OS 5.0** (§ 0) |
+| Imposer une **icône de conversation** personnalisée | **Oui** (Android 11+) — MessagingStyle + raccourci longue durée | Photo (ou glyphe) en grand, badge monochrome | Confirmé ; photo et nom du contact depuis la v0.1.1 |
+| Reprendre la **photo du contact** | **Partiellement** — seulement si l'app d'origine la place dans sa notification ; l'icône de son raccourci n'est pas lisible par une app tierce (`ShortcutInfo.getIcon` réservé au système) | Copie identique à l'original, sauf le badge | v0.1.1, indicateur « Photo du contact » dans le Labo |
 | Afficher l'icône/le nom de Messenger sur la copie | **Non** — permissions système réservées | La copie porte le nom et (au pire) l'icône d'Arsenic | Impossible |
 | Supprimer l'original pour ne garder que la copie | Oui techniquement (`cancelNotification`) | Remplacement complet | **Volontairement absent** en v0.1.0 |
 | Masquer l'original **seulement sur l'écran verrouillé** | **Oui**, par un réglage système que fait l'utilisateur | Seule la copie monochrome apparaît sur l'écran verrouillé | Documenté (§ 6) |
@@ -135,6 +150,10 @@ Ce qu'Arsenic ne recopie pas, volontairement :
 
 ## 6. Écran de verrouillage — la stratégie retenue
 
+0. **Nom et photo du contact (v0.1.1).** Chaque conversation recopiée reçoit son propre raccourci :
+   - son **libellé** est le nom de la conversation fourni par le système (`Ranking.getConversationShortcutInfo().getShortLabel()`) ;
+   - son **icône** est la photo du contact trouvée dans la notification d'origine. Elle est cherchée dans cet ordre : avatar de l'expéditeur du `MessagingStyle`, grande icône, icône de conversation, liste de personnes.
+   - Le système enregistre les raccourcis sur le disque. Arsenic **supprime donc ce raccourci dès que la copie disparaît**, et purge au redémarrage du service les raccourcis devenus orphelins.
 1. **Variante C, style conversation.** Depuis Android 11, une notification `MessagingStyle` liée à un **raccourci longue durée** est affichée comme une conversation : l'icône principale est alors celle du raccourci, publié par Arsenic avec le glyphe sur fond noir. C'est la piste la plus prometteuse pour obtenir un logo monochrome **en grand** sur l'écran verrouillé. Les raccourcis portent le **nom de l'application** (« Messenger »), jamais celui d'un contact, car le système les enregistre sur le disque.
 2. **Masquer l'original uniquement sur l'écran verrouillé**, par un réglage de l'utilisateur et sans rien supprimer :
    - Dans *Paramètres › Notifications › Messenger › (catégorie) › Écran de verrouillage*, choisir « Ne pas afficher », si Nothing OS propose cette option.

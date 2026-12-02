@@ -106,7 +106,7 @@ object DeviceInfo {
                 append("  [").append(m.keyHash).append(" style=").append(m.style ?: "—")
                 append(" actions=").append(m.actionCount).append(" réponses=").append(m.replyActionCount)
                 append(" petiteIcône=").append(m.smallIconType).append(" grandeIcône=").append(m.hasLargeIcon)
-                append(" conv=").append(m.isConversation).append(" vis=").append(LockscreenPolicy.label(m.visibility))
+                append(" conv=").append(m.isConversation).append(" photo=").append(m.avatarHint).append(" vis=").append(LockscreenPolicy.label(m.visibility))
                 append(" override=").append(LockscreenPolicy.label(m.lockscreenOverride)).append("]")
             }
             e.detail?.let { append("  ").append(it) }

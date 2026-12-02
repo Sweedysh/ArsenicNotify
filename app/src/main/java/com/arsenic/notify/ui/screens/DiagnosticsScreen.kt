@@ -94,7 +94,7 @@ private fun EventRow(vm: MainViewModel, e: DiagEvent) {
             Text(
                 "${m.keyHash} · ${m.style ?: "standard"} · actions ${m.actionCount} (réponses ${m.replyActionCount}) · " +
                     "petite icône ${m.smallIconType} · grande icône ${if (m.hasLargeIcon) "oui" else "non"} · " +
-                    "conv ${if (m.isConversation) "oui" else "non"} · vis ${LockscreenPolicy.label(m.visibility)}/${LockscreenPolicy.label(m.lockscreenOverride)}" +
+                    "conv ${if (m.isConversation) "oui" else "non"} · photo ${m.avatarHint} · vis ${LockscreenPolicy.label(m.visibility)}/${LockscreenPolicy.label(m.lockscreenOverride)}" +
                     (if (m.messageCount > 0) " · ${m.messageCount} msg" else "") +
                     (if (m.flags.isNotEmpty()) " · " + m.flags.joinToString(", ") else ""),
                 style = MaterialTheme.typography.labelSmall,

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arsenic.notify.core.AppProfile
 import com.arsenic.notify.core.ArsenicPalette
+import com.arsenic.notify.core.AvatarMode
 import com.arsenic.notify.core.Glyph
 import com.arsenic.notify.core.IconSource
 import com.arsenic.notify.core.ImportMode
@@ -150,7 +151,13 @@ fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             NotificationCardPreview(PreviewMode.LAUNCHER, mask, color, arsenicIcon, label)
             NotificationCardPreview(PreviewMode.SMALL_ICON, mask, color, arsenicIcon, label)
-            if (profile.conversationStyle) NotificationCardPreview(PreviewMode.CONVERSATION, mask, color, arsenicIcon, label)
+            if (profile.conversationStyle) {
+                NotificationCardPreview(
+                    PreviewMode.CONVERSATION, mask, color, arsenicIcon, label,
+                    contactPhoto = profile.avatarMode == AvatarMode.CONTACT,
+                    badgeIsGlyph = profile.preferSmallIcon,
+                )
+            }
             Text(
                 "Aperçu approximatif. Le rendu réel est décidé par l’interface système (Nothing OS) : vérifiez avec le Labo.",
                 style = MaterialTheme.typography.bodySmall,
@@ -253,15 +260,27 @@ fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
             )
             ToggleRow(
                 "Style conversation",
-                "Publie la copie comme conversation : l’icône principale devient celle d’un raccourci Arsenic (glyphe en grand).",
+                "Publie la copie comme une conversation : nom du contact en titre, sa photo (ou le glyphe) en grand, et le glyphe monochrome en petit badge.",
                 profile.conversationStyle,
                 { v -> edit { it.copy(conversationStyle = v) } },
             )
-            ToggleRow(
-                "Avatars monochromes",
-                "Remplace les photos et pastilles colorées des expéditeurs par le glyphe.",
-                profile.monoAvatars,
-                { v -> edit { it.copy(monoAvatars = v) } },
+            SectionLabel("Photo du contact")
+            ChoiceChips(
+                AvatarMode.entries.toList(),
+                profile.avatarMode,
+                { if (it == AvatarMode.CONTACT) "Photo d’origine" else "Glyphe monochrome" },
+                { v -> edit { it.copy(avatarMode = v) } },
+            )
+            Text(
+                if (profile.avatarMode == AvatarMode.CONTACT) {
+                    "La copie ressemble à l’original : photo et nom du contact. Seul le badge d’app devient monochrome. " +
+                        "La photo n’est disponible que si l’app d’origine la place dans sa notification (voir Labo › « Photo du contact »)."
+                } else {
+                    "Toutes les photos sont remplacées par le glyphe : rendu entièrement monochrome."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = ArsenicColors.Grey,
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
             )
             ToggleRow(
                 "Respecter la visibilité d’origine",

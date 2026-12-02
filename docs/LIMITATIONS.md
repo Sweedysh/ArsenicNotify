@@ -17,20 +17,23 @@
 
 11. **Doublon visible dans le volet** en v0.1.0 : l'original n'est jamais supprimé. On peut le masquer **uniquement sur l'écran verrouillé** par un réglage système de l'app d'origine (voir FAISABILITE.md § 6), si Nothing OS expose ce réglage par catégorie.
 12. **Pièces jointes non recopiées.** Images et autocollants restent dans l'original ; la copie affiche « 📎 ».
-13. **Avatars.** Par défaut, ils sont remplacés par le glyphe monochrome (option). Les avatars d'origine fournis sous forme d'URI sont rechargés en bitmap s'ils sont lisibles, sinon omis.
+13. **Photo du contact.** Elle n'est reprise que si l'app d'origine la place **dans sa notification** (avatar de l'expéditeur, grande icône…). Si l'app ne la fournit que via son propre raccourci, Android ne permet pas à une app tierce de la lire. La copie affiche alors le glyphe. L'onglet LABO indique, pour chaque notification reçue, si une photo est disponible. Les photos fournies sous forme d'URI sont rechargées en bitmap si elles sont lisibles, sinon omises.
+13 bis. **Raccourcis de conversation.** Pendant qu'une copie est affichée, son raccourci (nom et photo du contact) est conservé par le système, comme pour l'app d'origine. Il est supprimé dès que la copie disparaît.
+13 ter. **« Notifications Essential » de Nothing OS.** Une app marquée « Essential » garde sa carte (colorée) en tête de l'écran verrouillé, et les autres notifications peuvent y être réduites à des icônes. Pour ne voir que la copie, retirez l'app d'origine de cette liste.
 14. **Réponse rapide.** Elle part bien par l'app d'origine (même `PendingIntent`), mais la mise à jour de la copie dépend de la mise à jour de l'original par cette app. **À vérifier par app.**
 15. **Sons.** Les canaux « Miroir » sont silencieux, pour ne pas doubler l'alerte de l'original. Si l'original est un jour supprimé (v0.2), il faudra un canal sonore.
 16. **« Ne pas déranger ».** Les exceptions accordées à Messenger ne s'appliquent pas à Arsenic. Il faut les configurer séparément.
 17. **Regroupement automatique.** Au-delà de quelques copies, Android les regroupe sous un résumé « Arsenic Notify ».
-18. **Raccourcis de conversation.** Le style conversation publie un raccourci par app source (« Messenger », « Discord »…). Ils apparaissent dans l'appui long sur l'icône d'Arsenic et ne contiennent aucune donnée personnelle.
+18. **Raccourcis de conversation.** Pour les copies réelles, un raccourci est publié par conversation, et supprimé avec la copie. Le Labo publie en plus un raccourci par app, sans donnée personnelle. Ces raccourcis peuvent apparaître brièvement dans l'appui long sur l'icône d'Arsenic.
 19. **Démarrage à froid.** Pendant quelques millisecondes après le lancement du processus, les profils ne sont pas encore lus. Une notification d'une app **non prioritaire** arrivant exactement à ce moment n'est pas traitée. Les quatre apps prioritaires sont toujours observées.
 20. **Délai du Labo.** Le délai de 10/30 s s'appuie sur un minuteur en mémoire. Il est fiable quand le service d'écoute est actif (processus lié par le système). Si le service est inactif, Android peut figer l'app en arrière-plan.
 
 ## Liées à cet environnement de développement
 
-21. **Pas de test sur appareil réel ni sur émulateur.** L'environnement de compilation n'avait pas accès à la virtualisation (KVM). Le comportement de Nothing OS est donc **à mesurer** avec la procédure fournie. Ce qui a été vérifié :
+21. **Tests sur appareil partiels.** L'environnement de compilation n'avait pas accès à la virtualisation (KVM). Les premiers tests sur le Nothing Phone sont consignés dans FAISABILITE.md § 0 ; le reste de la procédure reste à dérouler. Ce qui a été vérifié automatiquement :
     - compilation debug et release (R8) ;
     - 25 tests unitaires (logique pure) ;
+    - 6 tests d'intégration du moteur de copie sous Robolectric (photo, nom, badge, doublons, nettoyage des raccourcis) ;
     - 2 tests d'interface sous Robolectric (SDK 35), qui lancent la vraie `MainActivity` et capturent chaque écran ;
     - Android Lint ;
     - les permissions de l'APK.

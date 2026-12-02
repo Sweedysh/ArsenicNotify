@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
-import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.Parcelable
 import android.service.notification.NotificationListenerService
@@ -13,10 +12,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.graphics.drawable.IconCompat
-import androidx.core.graphics.drawable.toBitmap
 import androidx.core.os.BundleCompat
 import com.arsenic.notify.R
 import com.arsenic.notify.core.AppProfile
+import com.arsenic.notify.core.AvatarMode
 import com.arsenic.notify.core.LargeIconMode
 import com.arsenic.notify.core.LockscreenPolicy
 import com.arsenic.notify.core.MirrorRegistry
@@ -24,6 +23,7 @@ import com.arsenic.notify.data.InstalledApps
 import com.arsenic.notify.diagnostics.DiagType
 import com.arsenic.notify.diagnostics.DiagnosticsLog
 import com.arsenic.notify.icons.IconFactory
+import com.arsenic.notify.icons.IconLoading
 import com.arsenic.notify.util.Perms
 import java.util.concurrent.ConcurrentHashMap
 
@@ -49,6 +49,7 @@ class MirrorEngine(
     private val icons: IconFactory,
     private val channels: ChannelManager,
     private val shortcuts: ConversationShortcuts,
+    private val resolver: ConversationResolver,
     private val diag: DiagnosticsLog,
 ) {
     companion object {
@@ -65,7 +66,6 @@ class MirrorEngine(
         const val EXTRA_PREFER_SMALL_ICON = "android.app.preferSmallIcon"
 
         private const val ATTACHMENT_PLACEHOLDER = "📎"
-        private const val PORTABLE_SIZE = 192
     }
 
     enum class Origin { AUTO, LAB }
@@ -74,6 +74,9 @@ class MirrorEngine(
     val ownPackage: String get() = context.packageName
     private val nm = NotificationManagerCompat.from(context)
     private val labels = ConcurrentHashMap<String, String>()
+
+    /** Raccourci de conversation utilisé par chaque copie (identifiant de copie → raccourci). */
+    private val shortcutByMirror = ConcurrentHashMap<Int, String>()
 
     fun label(pkg: String): String = labels.getOrPut(pkg) { InstalledApps.label(context, pkg) }
 
@@ -145,7 +148,7 @@ class MirrorEngine(
             return false
         }
         val notification = try {
-            build(sbn, ranking, profile, alertOnce = decision == MirrorRegistry.Decision.UPDATE)
+            build(sbn, ranking, profile, alertOnce = decision == MirrorRegistry.Decision.UPDATE, mirrorId = r.id)
         } catch (t: Throwable) {
             registry.forget(sbn.key)
             diag.log(DiagType.ERROR, pkg, detail = "construction : ${t.javaClass.simpleName}")
@@ -170,7 +173,14 @@ class MirrorEngine(
     fun onSourceRemoved(sourceKey: String, pkg: String) {
         val id = registry.forget(sourceKey) ?: return
         nm.cancel(TAG_MIRROR, id)
+        releaseShortcut(id)
         diag.log(DiagType.MIRROR_CANCELLED, pkg, detail = "original retiré · id=$id")
+    }
+
+    /** Supprime le raccourci (nom et photo du contact) d'une copie qui n'est plus affichée. */
+    private fun releaseShortcut(mirrorId: Int) {
+        val sid = shortcutByMirror.remove(mirrorId) ?: return
+        if (sid !in shortcutByMirror.values) shortcuts.release(listOf(sid))
     }
 
     /** Une de NOS notifications a été retirée (balayée, touchée…). L'original reste intact. */
@@ -180,7 +190,10 @@ class MirrorEngine(
             NotificationListenerService.REASON_CANCEL,
             NotificationListenerService.REASON_CANCEL_ALL,
             NotificationListenerService.REASON_CLICK,
-            -> registry.markDismissed(sbn.id)
+            -> {
+                registry.markDismissed(sbn.id)
+                releaseShortcut(sbn.id)
+            }
         }
     }
 
@@ -197,19 +210,24 @@ class MirrorEngine(
                 diag.log(DiagType.MIRROR_CANCELLED, own.notification.extras.getString(EXTRA_SOURCE_PKG), detail = "copie orpheline")
             } else if (!registry.contains(src)) {
                 registry.adopt(src, own.id, signature = 0)
+                own.notification.shortcutId?.let { shortcutByMirror[own.id] = it }
             }
         }
+        // Raccourcis de conversation sans copie affichée : supprimés (aucune donnée de contact conservée).
+        shortcuts.purgeConversations(shortcutByMirror.values.toSet())
     }
 
     fun cancelAll() {
         val system = context.getSystemService(NotificationManager::class.java)
         system.activeNotifications.filter { it.tag == TAG_MIRROR }.forEach { nm.cancel(TAG_MIRROR, it.id) }
         registry.clear()
+        shortcutByMirror.clear()
+        shortcuts.purgeConversations(emptySet())
     }
 
     // ------------------------------------------------------------------ construction
 
-    private fun build(sbn: StatusBarNotification, ranking: RankingInfo, profile: AppProfile, alertOnce: Boolean): Notification {
+    private fun build(sbn: StatusBarNotification, ranking: RankingInfo, profile: AppProfile, alertOnce: Boolean, mirrorId: Int): Notification {
         val pkg = sbn.packageName
         val orig = sbn.notification
         val ex = orig.extras
@@ -244,17 +262,22 @@ class MirrorEngine(
             .setNumber(orig.number)
             .addExtras(markerExtras(sbn, profile))
 
-        val avatar = if (profile.monoAvatars && mask != null) IconCompat.createWithBitmap(icons.badge(mask, profile.color)) else null
+        val usePhoto = profile.avatarMode == AvatarMode.CONTACT
+        // Mode « glyphe » : toutes les photos sont remplacées par le glyphe monochrome.
+        val glyphAvatar = if (!usePhoto && mask != null) IconCompat.createWithBitmap(icons.badge(mask, profile.color)) else null
         val messaging = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(orig)
+            ?.takeIf { it.messages.isNotEmpty() }
+        val identity = if (messaging != null || profile.conversationStyle) resolver.resolve(sbn, ranking, messaging, label) else null
+        val contactPhoto = identity?.avatar?.takeIf { usePhoto && !identity.isGroup }?.let { IconCompat.createWithBitmap(it) }
         when {
-            messaging != null && messaging.messages.isNotEmpty() -> {
-                b.setStyle(copyMessaging(messaging, avatar))
-                if (profile.conversationStyle) shortcuts.ensure(pkg, label, profile)?.let { b.setShortcutId(it) }
+            messaging != null -> {
+                b.setStyle(copyMessaging(messaging, glyphAvatar, contactPhoto))
+                if (profile.conversationStyle && identity != null) attachConversation(b, mirrorId, pkg, identity, profile, usePhoto)
             }
 
-            profile.conversationStyle -> {
-                b.setStyle(synthesizeMessaging(title ?: label, bigText ?: text, orig.`when`, avatar))
-                shortcuts.ensure(pkg, label, profile)?.let { b.setShortcutId(it) }
+            profile.conversationStyle && identity != null -> {
+                b.setStyle(synthesizeMessaging(identity.name, bigText ?: text, orig.`when`, glyphAvatar ?: contactPhoto))
+                attachConversation(b, mirrorId, pkg, identity, profile, usePhoto)
             }
 
             bigText != null -> b.setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
@@ -273,7 +296,7 @@ class MirrorEngine(
         when (profile.largeIcon) {
             LargeIconMode.NONE -> Unit
             LargeIconMode.GLYPH -> mask?.let { b.setLargeIcon(icons.badge(it, profile.color)) }
-            LargeIconMode.ORIGINAL -> portable(orig.getLargeIcon())?.let { b.setLargeIcon(it) }
+            LargeIconMode.ORIGINAL -> IconLoading.portable(context, orig.getLargeIcon())?.let { b.setLargeIcon(it) }
         }
         return b.build()
     }
@@ -295,17 +318,41 @@ class MirrorEngine(
         if (profile.preferSmallIcon) putBoolean(EXTRA_PREFER_SMALL_ICON, true)
     }
 
-    private fun copyMessaging(src: NotificationCompat.MessagingStyle, avatar: IconCompat?): NotificationCompat.MessagingStyle {
-        // Avatar monochrome imposé, sinon avatar d'origine rendu « portable » (jamais d'URI d'une autre app).
-        fun Person.clean(): Person = toBuilder().setIcon(avatar ?: portable(icon)).build()
+    /** Lie la copie à un raccourci de conversation : titre = nom du contact, icône = sa photo (ou le glyphe). */
+    private fun attachConversation(
+        b: NotificationCompat.Builder,
+        mirrorId: Int,
+        pkg: String,
+        identity: ConversationIdentity,
+        profile: AppProfile,
+        usePhoto: Boolean,
+    ) {
+        val sid = shortcuts.ensureConversation(pkg, identity, profile, usePhoto) ?: return
+        b.setShortcutId(sid)
+        val previous = shortcutByMirror.put(mirrorId, sid)
+        if (previous != null && previous != sid && previous !in shortcutByMirror.values) shortcuts.release(listOf(previous))
+    }
+
+    /**
+     * @param glyphAvatar si non nul (mode glyphe), remplace toutes les photos.
+     * @param senderPhoto photo retrouvée du contact, utilisée pour un expéditeur qui n'en a pas.
+     */
+    private fun copyMessaging(
+        src: NotificationCompat.MessagingStyle,
+        glyphAvatar: IconCompat?,
+        senderPhoto: IconCompat?,
+    ): NotificationCompat.MessagingStyle {
+        // Photo d'origine rendue « portable » (jamais d'URI d'une autre app), ou glyphe imposé.
+        fun Person.clean(fallback: IconCompat?): Person =
+            toBuilder().setIcon(glyphAvatar ?: IconLoading.portable(context, icon) ?: fallback).build()
         // MessagingStyle exige un utilisateur nommé ; certaines apps n'en fournissent pas.
         val user = src.user.let { if (it.name.isNullOrEmpty()) it.toBuilder().setName("Moi").build() else it }
-        val style = NotificationCompat.MessagingStyle(user.clean())
+        val style = NotificationCompat.MessagingStyle(user.clean(null))
             .setConversationTitle(src.conversationTitle)
             .setGroupConversation(src.isGroupConversation)
         for (m in src.messages) {
             // Les pièces jointes (URI de l'app d'origine) ne sont pas recopiées : seul le texte l'est.
-            style.addMessage(NotificationCompat.MessagingStyle.Message(m.text ?: ATTACHMENT_PLACEHOLDER, m.timestamp, m.person?.clean()))
+            style.addMessage(NotificationCompat.MessagingStyle.Message(m.text ?: ATTACHMENT_PLACEHOLDER, m.timestamp, m.person?.clean(senderPhoto)))
         }
         return style
     }
@@ -315,24 +362,6 @@ class MirrorEngine(
         val from = Person.Builder().setName(sender).setKey("arsenic:sender").setIcon(avatar).build()
         val time = if (`when` != 0L) `when` else System.currentTimeMillis()
         return NotificationCompat.MessagingStyle(me).addMessage(text ?: "", time, from)
-    }
-
-    /**
-     * Android refuse qu'une app publie des URI qu'elle ne peut pas lire (contrôle des permissions
-     * d'URI à la publication). Les icônes non « bitmap » d'une autre app sont donc rechargées
-     * localement en bitmap, ou écartées si elles sont illisibles.
-     */
-    private fun portable(icon: IconCompat?): IconCompat? {
-        icon ?: return null
-        val type = runCatching { icon.type }.getOrDefault(-1)
-        if (type == IconCompat.TYPE_BITMAP || type == IconCompat.TYPE_ADAPTIVE_BITMAP || type == IconCompat.TYPE_DATA) return icon
-        return runCatching { icon.loadDrawable(context)?.let { IconCompat.createWithBitmap(it.toBitmap(PORTABLE_SIZE, PORTABLE_SIZE)) } }.getOrNull()
-    }
-
-    private fun portable(icon: Icon?): Icon? {
-        icon ?: return null
-        if (icon.type == Icon.TYPE_BITMAP || icon.type == Icon.TYPE_ADAPTIVE_BITMAP || icon.type == Icon.TYPE_DATA) return icon
-        return runCatching { icon.loadDrawable(context)?.let { Icon.createWithBitmap(it.toBitmap(PORTABLE_SIZE, PORTABLE_SIZE)) } }.getOrNull()
     }
 
     private fun messageCount(n: Notification): Int =

@@ -35,6 +35,7 @@ object NotificationInspector {
             hasShortcutId = !n.shortcutId.isNullOrEmpty(),
             messageCount = messages?.size ?: 0,
             hasPublicVersion = n.publicVersion != null,
+            avatarHint = runCatching { ConversationResolver.avatarHint(n) }.getOrDefault("?"),
         )
     }
 

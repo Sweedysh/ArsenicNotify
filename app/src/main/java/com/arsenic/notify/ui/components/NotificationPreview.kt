@@ -46,6 +46,10 @@ fun NotificationCardPreview(
     arsenicLauncherIcon: Bitmap?,
     sourceLabel: String,
     modifier: Modifier = Modifier,
+    /** Style conversation : photo du contact (sinon glyphe) en grand. */
+    contactPhoto: Boolean = false,
+    /** Le badge d'app montre le glyphe (petite icône respectée) plutôt que l'icône du lanceur. */
+    badgeIsGlyph: Boolean = true,
 ) {
     val tinted = remember(glyph, glyphColor) { glyph?.tint(glyphColor) }
     Column(modifier.fillMaxWidth()) {
@@ -62,7 +66,7 @@ fun NotificationCardPreview(
                     PreviewMode.LAUNCHER -> IconDisc(arsenicLauncherIcon, 44.dp, Color.Black, "Icône du lanceur d'Arsenic", padding = 0.dp)
                     PreviewMode.SMALL_ICON -> IconDisc(tinted, 44.dp, Color(0xFF2A2A2A), "Petite icône personnalisée")
                     PreviewMode.CONVERSATION -> {
-                        IconDisc(tinted, 44.dp, Color.Black, "Icône de conversation", padding = 11.dp)
+                        if (contactPhoto) ContactPlaceholder(44.dp) else IconDisc(tinted, 44.dp, Color.Black, "Icône de conversation", padding = 11.dp)
                         Box(
                             Modifier
                                 .align(Alignment.BottomEnd)
@@ -72,7 +76,8 @@ fun NotificationCardPreview(
                                 .background(Color(0xFF1C1C1C))
                                 .padding(2.dp),
                         ) {
-                            IconDisc(arsenicLauncherIcon, 14.dp, Color.Black, null, padding = 0.dp)
+                            if (badgeIsGlyph) IconDisc(tinted, 14.dp, Color.Black, null, padding = 2.dp)
+                            else IconDisc(arsenicLauncherIcon, 14.dp, Color.Black, null, padding = 0.dp)
                         }
                     }
                 }
@@ -96,6 +101,16 @@ fun NotificationCardPreview(
             color = ArsenicColors.Grey,
             modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 4.dp),
         )
+    }
+}
+
+/** Silhouette neutre représentant la photo d'un contact (aperçu, aucune donnée réelle). */
+@Composable
+private fun ContactPlaceholder(size: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size).clip(CircleShape).background(Color(0xFF3A3A3A))) {
+        val w = this.size.width
+        drawCircle(Color(0xFF8E8E8E), w * 0.18f, androidx.compose.ui.geometry.Offset(w / 2f, w * 0.38f))
+        drawCircle(Color(0xFF8E8E8E), w * 0.34f, androidx.compose.ui.geometry.Offset(w / 2f, w * 1.0f))
     }
 }
 

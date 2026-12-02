@@ -2,6 +2,7 @@ package com.arsenic.notify
 
 import com.arsenic.notify.core.AppProfile
 import com.arsenic.notify.core.ArsenicPalette
+import com.arsenic.notify.core.AvatarMode
 import com.arsenic.notify.core.Glyph
 import com.arsenic.notify.core.IconSource
 import com.arsenic.notify.core.ImportMode
@@ -32,7 +33,7 @@ class ProfileCodecTest {
             preferSmallIcon = false,
             conversationStyle = true,
             largeIcon = LargeIconMode.GLYPH,
-            monoAvatars = false,
+            avatarMode = AvatarMode.GLYPH,
             respectSourceLockscreen = false,
         )
         assertEquals(p, ProfileCodec.decode("com.discord", ProfileCodec.encode(p)))

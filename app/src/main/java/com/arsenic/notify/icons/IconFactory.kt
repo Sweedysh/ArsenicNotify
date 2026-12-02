@@ -139,6 +139,21 @@ class IconFactory(private val context: Context, private val store: IconStore) {
         return out
     }
 
+    /**
+     * Photo de contact pour icône adaptative (raccourci de conversation) : la zone visible par le
+     * masque circulaire correspond aux 2/3 centraux ; la photo y est recadrée au carré.
+     */
+    fun adaptivePhoto(photo: Bitmap, size: Int = 216): Bitmap {
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawColor(Color.BLACK)
+        val side = minOf(photo.width, photo.height)
+        val src = android.graphics.Rect((photo.width - side) / 2, (photo.height - side) / 2, (photo.width + side) / 2, (photo.height + side) / 2)
+        val inset = size / 6f
+        c.drawBitmap(photo, src, android.graphics.RectF(inset, inset, size - inset, size - inset), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        return out
+    }
+
     /** Icône du lanceur d'une app, en bitmap (listes, comparaisons). */
     fun appIconBitmap(pkg: String, sizePx: Int): Bitmap? {
         val key = "$pkg@$sizePx"

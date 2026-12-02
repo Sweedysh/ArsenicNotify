@@ -43,6 +43,8 @@ data class NotificationMeta(
     val hasShortcutId: Boolean,
     val messageCount: Int,
     val hasPublicVersion: Boolean,
+    /** Où se trouve une photo de contact dans la notification (ou « aucune »). */
+    val avatarHint: String,
 )
 
 data class DiagEvent(

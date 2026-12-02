@@ -18,6 +18,15 @@ enum class RenderStyle { SOLID, DOT_MATRIX }
 /** Grande icône (largeIcon) de la notification recréée. */
 enum class LargeIconMode { NONE, GLYPH, ORIGINAL }
 
+/** Photo du contact sur les copies de conversations. */
+enum class AvatarMode {
+    /** Photo et nom du contact, comme l'original : seul le petit badge d'app devient monochrome. */
+    CONTACT,
+
+    /** Glyphe monochrome à la place des photos (rendu minimaliste). */
+    GLYPH,
+}
+
 /** Conversion d'une image importée en masque monochrome. */
 enum class ImportMode { AUTO, SILHOUETTE, LIGHT, DARK }
 
@@ -57,8 +66,8 @@ data class AppProfile(
     /** Publie la copie comme « conversation » avec un raccourci portant l'icône personnalisée. */
     val conversationStyle: Boolean = false,
     val largeIcon: LargeIconMode = LargeIconMode.NONE,
-    /** Remplace les avatars colorés des expéditeurs par le glyphe monochrome. */
-    val monoAvatars: Boolean = true,
+    /** Photo du contact (comme l'original) ou glyphe monochrome. */
+    val avatarMode: AvatarMode = AvatarMode.CONTACT,
     /** Reprendre la visibilité écran de verrouillage choisie pour l'app d'origine. */
     val respectSourceLockscreen: Boolean = true,
 ) {
@@ -100,7 +109,7 @@ object ProfileCodec {
         add("psi=${p.preferSmallIcon}")
         add("cs=${p.conversationStyle}")
         add("li=${p.largeIcon.name}")
-        add("ma=${p.monoAvatars}")
+        add("av=${p.avatarMode.name}")
         add("rsl=${p.respectSourceLockscreen}")
     }.joinToString(";")
 
@@ -124,7 +133,7 @@ object ProfileCodec {
             preferSmallIcon = m["psi"].bool(d.preferSmallIcon),
             conversationStyle = m["cs"].bool(d.conversationStyle),
             largeIcon = m["li"].enumOr(d.largeIcon),
-            monoAvatars = m["ma"].bool(d.monoAvatars),
+            avatarMode = m["av"].enumOr(d.avatarMode),
             respectSourceLockscreen = m["rsl"].bool(d.respectSourceLockscreen),
         )
     }
