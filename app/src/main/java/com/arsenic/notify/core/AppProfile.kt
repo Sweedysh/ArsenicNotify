@@ -80,6 +80,8 @@ data class AppProfile(
      * reste visible. Irréversible pour une notification déjà masquée.
      */
     val hideOriginal: Boolean = false,
+    /** Son de la copie : null = son par défaut d'Arsenic, [SoundChoice.SILENT] ou URI choisie. */
+    val sound: String? = null,
 ) {
     /** Clé de cache de l'icône : change dès qu'un paramètre visuel change. */
     fun iconKey(importStamp: Long): String =
@@ -138,6 +140,7 @@ object ProfileCodec {
         add("rsl=${p.respectSourceLockscreen}")
         add("ca=${p.copyAlerts}")
         add("ho=${p.hideOriginal}")
+        p.sound?.let { add("snd=" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(it.toByteArray(Charsets.UTF_8))) }
     }.joinToString(";")
 
     fun decode(pkg: String, raw: String): AppProfile {
@@ -164,6 +167,7 @@ object ProfileCodec {
             respectSourceLockscreen = m["rsl"].bool(d.respectSourceLockscreen),
             copyAlerts = m["ca"].bool(d.copyAlerts),
             hideOriginal = m["ho"].bool(d.hideOriginal),
+            sound = m["snd"]?.let { runCatching { String(java.util.Base64.getUrlDecoder().decode(it), Charsets.UTF_8) }.getOrNull() },
         )
     }
 

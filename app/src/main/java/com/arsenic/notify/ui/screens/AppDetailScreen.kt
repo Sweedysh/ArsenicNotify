@@ -62,6 +62,7 @@ import com.arsenic.notify.ui.components.NotificationCardPreview
 import com.arsenic.notify.ui.components.PillButton
 import com.arsenic.notify.ui.components.PreviewMode
 import com.arsenic.notify.ui.components.SectionLabel
+import com.arsenic.notify.ui.components.SoundSetting
 import com.arsenic.notify.ui.components.StatusBarPreview
 import com.arsenic.notify.ui.components.ToggleRow
 import com.arsenic.notify.ui.theme.ArsenicColors
@@ -71,6 +72,7 @@ import com.arsenic.notify.ui.theme.ArsenicColors
 fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
     val profiles by vm.profiles.collectAsStateWithLifecycle()
     val iconVersion by vm.iconVersion.collectAsStateWithLifecycle()
+    val globalSound by vm.globalSound.collectAsStateWithLifecycle()
     val profile = profiles[pkg] ?: AppProfile.defaultFor(pkg)
     val label = remember(pkg) { vm.label(pkg) }
     val density = LocalDensity.current
@@ -269,6 +271,16 @@ fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
                     modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
                 )
             }
+            SoundSetting(
+                vm,
+                title = "Son de la copie",
+                subtitle = if (profile.sound == null) "Son par défaut d’Arsenic (réglable sur l’écran État)." else "Son propre à $label.",
+                current = profile.sound,
+                effective = profile.sound ?: globalSound,
+                onPick = { vm.setAppSound(pkg, it) },
+                onReset = { vm.setAppSound(pkg, null) },
+                resetLabel = "Son par défaut",
+            )
             ToggleRow(
                 "La copie prend le relais des alertes",
                 "La copie sonne, vibre et s’affiche en bannière (glyphe au lieu du logo coloré).",

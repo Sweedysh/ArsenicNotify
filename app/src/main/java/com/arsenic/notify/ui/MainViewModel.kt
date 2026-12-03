@@ -44,6 +44,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val counters = g.diagnostics.counters
     val liveMetas = g.live.metas
     val paused = g.profiles.paused
+    val globalSound = g.profiles.globalSound
 
     private val _permissions = MutableStateFlow(Permissions())
     val permissions: StateFlow<Permissions> = _permissions.asStateFlow()
@@ -93,6 +94,48 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             g.icons.invalidate()
             _iconVersion.value++
         }
+    }
+
+    // ---------------------------------------------------------------- sons
+
+    fun setGlobalSound(value: String?) {
+        viewModelScope.launch {
+            g.profiles.setGlobalSound(value)
+            _message.value = "Son par défaut des copies modifié."
+        }
+    }
+
+    fun setAppSound(pkg: String, value: String?) = update(pkg) { it.copy(sound = value) }
+
+    /** Nom lisible d'un son (titre fourni par Android, ex. un son Nothing). */
+    suspend fun soundTitle(sound: String?): String = withContext(Dispatchers.IO) {
+        when (sound) {
+            null -> "Son de notification du téléphone"
+            com.arsenic.notify.core.SoundChoice.SILENT -> "Silencieux (vibration seule)"
+            else -> runCatching { android.media.RingtoneManager.getRingtone(ctx, Uri.parse(sound))?.getTitle(ctx) }.getOrNull()
+                ?: "Son personnalisé"
+        }
+    }
+
+    /** Sélecteur de sons du système, présélectionné sur le son actuel. */
+    fun soundPickerIntent(current: String?, title: String): android.content.Intent {
+        return android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, title)
+            val existing: Uri? = when (current) {
+                null -> android.provider.Settings.System.DEFAULT_NOTIFICATION_URI
+                com.arsenic.notify.core.SoundChoice.SILENT -> null
+                else -> Uri.parse(current)
+            }
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existing)
+        }
+    }
+
+    fun notify(text: String) {
+        _message.value = text
     }
 
     fun setPaused(value: Boolean) {
@@ -197,7 +240,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun openSourceNotificationSettings(pkg: String) = SystemIntents.openAppNotificationSettings(ctx, pkg)
     fun openMirrorChannelSettings(pkg: String) {
         val alerting = g.profiles.profileFor(pkg).copyAlerts
-        SystemIntents.openChannelSettings(ctx, g.channels.ensureFor(pkg, label(pkg), alerting))
+        SystemIntents.openChannelSettings(ctx, g.channels.ensureFor(pkg, label(pkg), alerting, g.profiles.soundFor(pkg)))
     }
 
     // ---------------------------------------------------------------- diagnostic

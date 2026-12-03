@@ -52,6 +52,8 @@ class MirrorEngine(
     private val shortcuts: ConversationShortcuts,
     private val resolver: ConversationResolver,
     private val diag: DiagnosticsLog,
+    /** Son effectif des copies d'une app (profil, sinon son par défaut d'Arsenic). */
+    private val soundFor: (String) -> String? = { null },
 ) {
     companion object {
         const val TAG_MIRROR = "arsenic.mirror"
@@ -265,7 +267,7 @@ class MirrorEngine(
         val orig = sbn.notification
         val ex = orig.extras
         val label = label(pkg)
-        val channelId = channels.ensureFor(pkg, label, CopyLevel.decide(ranking.importance, profile.copyAlerts))
+        val channelId = channels.ensureFor(pkg, label, CopyLevel.decide(ranking.importance, profile.copyAlerts), profile.sound ?: soundFor(pkg))
         val mask = safeMask(profile)
         val small = smallIcon(mask)
         val visibility = LockscreenPolicy.effective(

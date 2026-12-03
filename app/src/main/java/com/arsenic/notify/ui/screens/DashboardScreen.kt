@@ -38,6 +38,7 @@ import com.arsenic.notify.ui.components.DotMatrixText
 import com.arsenic.notify.ui.components.PillButton
 import com.arsenic.notify.ui.components.PulseDot
 import com.arsenic.notify.ui.components.SectionLabel
+import com.arsenic.notify.ui.components.SoundSetting
 import com.arsenic.notify.ui.components.StatusLine
 import com.arsenic.notify.ui.components.ToggleRow
 import com.arsenic.notify.ui.theme.ArsenicColors
@@ -52,6 +53,7 @@ fun DashboardScreen(vm: MainViewModel, onOpenLab: () -> Unit, onOpenApps: () -> 
     val metas by vm.liveMetas.collectAsStateWithLifecycle()
     val events by vm.events.collectAsStateWithLifecycle()
     val paused by vm.paused.collectAsStateWithLifecycle()
+    val globalSound by vm.globalSound.collectAsStateWithLifecycle()
 
     val postLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshPermissions() }
     val ready = perms.listenerAccess && connected && perms.postGranted && !paused
@@ -133,6 +135,16 @@ fun DashboardScreen(vm: MainViewModel, onOpenLab: () -> Unit, onOpenApps: () -> 
                 { on -> vm.setPaused(!on) },
             )
             PillButton("Ajouter la tuile aux réglages rapides", vm::requestAddTile, Modifier.fillMaxWidth().padding(top = 8.dp), primary = false)
+            SoundSetting(
+                vm,
+                title = "Son par défaut des copies",
+                subtitle = "Pour toutes les apps sans son personnalisé. Les sons Nothing sont dans la liste du téléphone.",
+                current = globalSound,
+                effective = globalSound,
+                onPick = vm::setGlobalSound,
+                onReset = { vm.setGlobalSound(null) },
+                resetLabel = "Son du téléphone",
+            )
         }
 
         SectionLabel("Écran de verrouillage")

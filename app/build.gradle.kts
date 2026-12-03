@@ -23,8 +23,8 @@ android {
         // Android 12 minimum : modèles de notification modernes, Icon bitmap, PendingIntent mutables.
         minSdk = 31
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.3.0"
+        versionCode = 8
+        versionName = "0.4.0"
     }
 
     signingConfigs {

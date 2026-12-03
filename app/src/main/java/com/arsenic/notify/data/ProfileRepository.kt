@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.arsenic.notify.core.AppProfile
 import com.arsenic.notify.core.ProfileCodec
+import com.arsenic.notify.core.SoundChoice
 import com.arsenic.notify.core.TargetApps
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +53,19 @@ class ProfileRepository(context: Context, scope: CoroutineScope) {
         .map { it[PAUSED] ?: false }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
+    /** Son par défaut des copies (null = son de notification du téléphone). */
+    val globalSound: StateFlow<String?> = store.data
+        .catch { emit(emptyPreferences()) }
+        .map { it[GLOBAL_SOUND] }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    suspend fun setGlobalSound(value: String?) {
+        store.edit { if (value == null) it.remove(GLOBAL_SOUND) else it[GLOBAL_SOUND] = value }
+    }
+
+    /** Son effectif des copies d'une app. */
+    fun soundFor(pkg: String): String? = SoundChoice.effective(profileFor(pkg).sound, globalSound.value)
+
     suspend fun setPaused(value: Boolean) {
         store.edit { it[PAUSED] = value }
     }
@@ -89,5 +103,6 @@ class ProfileRepository(context: Context, scope: CoroutineScope) {
     private companion object {
         const val PREFIX = "profile:"
         val PAUSED = booleanPreferencesKey("global:paused")
+        val GLOBAL_SOUND = stringPreferencesKey("global:sound")
     }
 }

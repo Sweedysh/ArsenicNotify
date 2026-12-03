@@ -35,7 +35,7 @@ class AppGraph(app: Application) {
     val channels = ChannelManager(app)
     val shortcuts = ConversationShortcuts(app, icons)
     val resolver = ConversationResolver(app)
-    val mirror = MirrorEngine(app, icons, channels, shortcuts, resolver, diagnostics)
+    val mirror = MirrorEngine(app, icons, channels, shortcuts, resolver, diagnostics, soundFor = { pkg -> profiles.soundFor(pkg) })
     val processor = NotificationProcessor(profiles, live, diagnostics, mirror)
     val lab = LabNotifications(app, icons, shortcuts, mirror, live, profiles, diagnostics)
 }

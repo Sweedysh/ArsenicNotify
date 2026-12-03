@@ -4,8 +4,11 @@ import android.app.NotificationChannel
 import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
+import android.net.Uri
 import com.arsenic.notify.R
 import com.arsenic.notify.core.CopyLevel
+import com.arsenic.notify.core.SoundChoice
 
 /**
  * Canaux de notification d'Arsenic.
@@ -29,6 +32,11 @@ class ChannelManager(private val context: Context) {
         fun channelFor(pkg: String, alerting: Boolean) = if (alerting) alertChannelId(pkg) else mirrorChannelId(pkg)
         fun quietChannelId(pkg: String) = "mirror_quiet_$pkg"
         fun soundChannelId(pkg: String) = "mirror_sound_$pkg"
+
+        private val NOTIFICATION_AUDIO: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
     }
 
     private val nm: NotificationManager = context.getSystemService(NotificationManager::class.java)
@@ -47,42 +55,44 @@ class ChannelManager(private val context: Context) {
     }
 
     /** Canal principal de la copie selon le mode choisi (réglages du profil). */
-    fun ensureFor(pkg: String, label: String, alerting: Boolean): String =
-        if (alerting) ensureAlertChannel(pkg, label) else ensureMirrorChannel(pkg, label)
+    fun ensureFor(pkg: String, label: String, alerting: Boolean, sound: String? = null): String =
+        ensureFor(pkg, label, if (alerting) CopyLevel.ALERT else CopyLevel.VISIBLE, sound)
 
-    /** Canal correspondant au niveau d'alerte de la copie (calqué sur l'original). */
-    fun ensureFor(pkg: String, label: String, level: CopyLevel): String = when (level) {
-        CopyLevel.QUIET -> ensure(quietChannelId(pkg), R.string.channel_quiet_name, R.string.channel_quiet_desc, label, NotificationManager.IMPORTANCE_LOW, sound = false)
+    /**
+     * Canal correspondant au niveau d'alerte de la copie (calqué sur l'original) et au son choisi.
+     * Android interdit de changer le son d'un canal existant : chaque son a donc son propre canal,
+     * et l'ancien canal de la même famille est supprimé quand le son change.
+     */
+    fun ensureFor(pkg: String, label: String, level: CopyLevel, sound: String? = null): String = when (level) {
+        CopyLevel.QUIET -> create(quietChannelId(pkg), R.string.channel_quiet_name, R.string.channel_quiet_desc, label, NotificationManager.IMPORTANCE_LOW, SoundChoice.SILENT, vibrate = false)
         CopyLevel.VISIBLE -> ensureMirrorChannel(pkg, label)
-        CopyLevel.SOUND -> ensure(soundChannelId(pkg), R.string.channel_sound_name, R.string.channel_sound_desc, label, NotificationManager.IMPORTANCE_DEFAULT, sound = true)
-        CopyLevel.ALERT -> ensureAlertChannel(pkg, label)
+        CopyLevel.SOUND -> withSound(soundChannelId(pkg), R.string.channel_sound_name, R.string.channel_sound_desc, label, NotificationManager.IMPORTANCE_DEFAULT, sound)
+        CopyLevel.ALERT -> withSound(alertChannelId(pkg), R.string.channel_alert_name, R.string.channel_alert_desc, label, NotificationManager.IMPORTANCE_HIGH, sound)
     }
 
-    private fun ensure(id: String, nameRes: Int, descRes: Int, label: String, importance: Int, sound: Boolean): String {
+    private fun withSound(base: String, nameRes: Int, descRes: Int, label: String, importance: Int, sound: String?): String {
+        val id = base + SoundChoice.channelSuffix(sound)
         if (nm.getNotificationChannel(id) == null) {
-            val ch = NotificationChannel(id, context.getString(nameRes, label), importance).apply {
-                description = context.getString(descRes, label)
-                group = GROUP_MIRRORS
-                if (!sound) setSound(null, null)
-                enableVibration(sound)
-                setShowBadge(true)
-            }
-            nm.createNotificationChannel(ch)
+            create(id, nameRes, descRes, label, importance, sound, vibrate = true)
+            // Ancien son de la même famille (même app, même niveau) : canal supprimé.
+            nm.notificationChannels
+                .filter { it.id != id && SoundChoice.sameFamily(it.id, base) }
+                .forEach { nm.deleteNotificationChannel(it.id) }
         }
         return id
     }
 
-    /**
-     * Canal sonore à importance haute : la copie sonne, vibre et s'affiche en bannière.
-     * Le son et la vibration restent réglables par l'utilisateur dans les paramètres système.
-     */
-    fun ensureAlertChannel(pkg: String, label: String): String {
-        val id = alertChannelId(pkg)
+    private fun create(id: String, nameRes: Int, descRes: Int, label: String, importance: Int, sound: String?, vibrate: Boolean): String {
         if (nm.getNotificationChannel(id) == null) {
-            val ch = NotificationChannel(id, context.getString(R.string.channel_alert_name, label), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = context.getString(R.string.channel_alert_desc, label)
+            val ch = NotificationChannel(id, context.getString(nameRes, label), importance).apply {
+                description = context.getString(descRes, label)
                 group = GROUP_MIRRORS
-                enableVibration(true)
+                when (sound) {
+                    null -> Unit // son de notification par défaut du téléphone
+                    SoundChoice.SILENT -> setSound(null, null)
+                    else -> setSound(Uri.parse(sound), NOTIFICATION_AUDIO)
+                }
+                enableVibration(vibrate)
                 setShowBadge(true)
             }
             nm.createNotificationChannel(ch)
